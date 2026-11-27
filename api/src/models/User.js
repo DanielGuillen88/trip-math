@@ -1,31 +1,34 @@
 import mongoose from 'mongoose';
 import bcrypt from 'bcryptjs';
+import { normalizePhone, PHONE_REGEX, FULL_NAME_REGEX, ERROR_MESSAGES } from '@trip-math/com';
 
 const userSchema = new mongoose.Schema(
   {
     name: {
       type: String,
-      required: [true, 'El nombre es obligatorio'],
+      required: [true, ERROR_MESSAGES.AUTH.MISSING_FIELDS],
       trim: true,
+      match: [FULL_NAME_REGEX, ERROR_MESSAGES.AUTH.INVALID_FULL_NAME],
     },
     email: {
       type: String,
-      required: [true, 'El correo electrónico es obligatorio'],
+      required: [true, ERROR_MESSAGES.AUTH.MISSING_FIELDS],
       unique: true,
       lowercase: true,
       trim: true,
     },
     phone: {
       type: String,
-      required: [true, 'El número de teléfono es obligatorio'],
+      required: [true, ERROR_MESSAGES.AUTH.MISSING_FIELDS],
       unique: true,
       trim: true,
-      match: [/^\+?[0-9]{9,15}$/, 'Introduce un número de teléfono válido (sin espacios ni guiones)'],
+      set: normalizePhone,
+      match: [PHONE_REGEX, ERROR_MESSAGES.AUTH.INVALID_PHONE],
     },
     password: {
       type: String,
-      required: [true, 'La contraseña es requerida'],
-      minlength: [6, 'La contraseña debe tener al menos 6 caracteres'],
+      required: [true, ERROR_MESSAGES.AUTH.MISSING_FIELDS],
+      minlength: [6, ERROR_MESSAGES.AUTH.PASSWORD_TOO_SHORT],
       select: false,
     },
   },
@@ -34,12 +37,8 @@ const userSchema = new mongoose.Schema(
   }
 );
 
-// Hook previo al guardado: normaliza el teléfono y encripta la contraseña si ha cambiado
+// Hook previo al guardado: encripta la contraseña si ha cambiado
 userSchema.pre('save', async function () {
-  if (this.isModified('phone') && this.phone) {
-    this.phone = this.phone.replace(/\s+/g, '');
-  }
-
   if (!this.isModified('password')) return;
 
   const salt = await bcrypt.genSalt(10);
