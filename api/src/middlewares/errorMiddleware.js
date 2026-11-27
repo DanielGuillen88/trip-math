@@ -1,7 +1,9 @@
+import { ERROR_MESSAGES } from '@trip-math/com';
+
 // 1. Middleware para rutas inexistentes (404)
 // Se ejecuta si la petición no coincidió con ninguna de nuestras rutas definidas (/api/auth, /api/trips, etc.)
 export const notFound = (req, res, next) => {
-  const error = new Error(`Ruta no encontrada - ${req.originalUrl}`);
+  const error = new Error(`${ERROR_MESSAGES.COMMON.ROUTE_NOT_FOUND} - ${req.originalUrl}`);
   res.status(404);
   next(error); // Al pasar un argumento a next(error), Express salta directo al manejador de errores de abajo
 };
@@ -10,12 +12,12 @@ export const notFound = (req, res, next) => {
 export const errorHandler = (err, req, res, next) => {
   // Si el controlador no fijó un código de error específico (sigue en 200), asumimos error interno 500
   let statusCode = res.statusCode === 200 ? 500 : res.statusCode;
-  let message = err.message;
+  let message = err.message || ERROR_MESSAGES.COMMON.INTERNAL_SERVER_ERROR;
 
   // Caso A: Alguien pasa un ID con formato inválido para MongoDB (CastError)
   if (err.name === 'CastError' && err.kind === 'ObjectId') {
     statusCode = 404;
-    message = 'Recurso no encontrado (formato de ID inválido)';
+    message = ERROR_MESSAGES.COMMON.INVALID_ID;
   }
 
   // Caso B: Violación de campo único en MongoDB (código 11000: email o teléfono duplicado)
@@ -24,10 +26,10 @@ export const errorHandler = (err, req, res, next) => {
     const duplicatedField = Object.keys(err.keyValue || {})[0];
     message =
       duplicatedField === 'phone'
-        ? 'Ese número de teléfono ya está registrado'
+        ? ERROR_MESSAGES.AUTH.PHONE_ALREADY_EXISTS
         : duplicatedField === 'email'
-        ? 'Ese correo electrónico ya está registrado'
-        : 'Ya existe un registro con esos datos';
+        ? ERROR_MESSAGES.AUTH.EMAIL_ALREADY_EXISTS
+        : ERROR_MESSAGES.AUTH.DUPLICATE_RECORD;
   }
 
   // Caso C: Fallo de validación del esquema de Mongoose (ej. contraseña corta o teléfono inválido)

@@ -1,5 +1,6 @@
 import jwt from 'jsonwebtoken';
 import User from '../models/User.js';
+import { ERROR_MESSAGES } from '@trip-math/com';
 
 export const protect = async (req, res, next) => {
   let token;
@@ -26,16 +27,16 @@ export const protect = async (req, res, next) => {
 
       // Si el usuario fue borrado de la base de datos aunque su token siga vigente
       if (!req.user) {
-        return res.status(401).json({ message: 'No autorizado: el usuario ya no existe' });
+        return res.status(401).json({ message: ERROR_MESSAGES.AUTH.USER_NOT_FOUND });
       }
 
       // 5. Todo correcto: inyectamos req.user y dejamos pasar la petición al controlador
       return next();
     } catch (error) {
-      return res.status(401).json({ message: 'No autorizado: token inválido o expirado' });
+      return res.status(401).json({ message: ERROR_MESSAGES.AUTH.NOT_AUTHORIZED });
     }
   }
 
   // Si ni siquiera envió cabecera Authorization con Bearer
-  return res.status(401).json({ message: 'No autorizado: falta el token de acceso' });
+  return res.status(401).json({ message: ERROR_MESSAGES.AUTH.NOT_AUTHORIZED });
 };
