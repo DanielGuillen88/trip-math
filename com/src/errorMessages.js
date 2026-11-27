@@ -1,6 +1,7 @@
 export const ERROR_MESSAGES = {
   AUTH: {
     MISSING_FIELDS: '🙏🏻 Por favor, completa todos los campos obligatorios',
+    INVALID_FULL_NAME: '👤 Introduce tu nombre y apellido válidos (solo letras, mínimo dos palabras)',
     PASSWORD_TOO_SHORT: '❌ La contraseña debe tener al menos 6 caracteres',
     EMAIL_ALREADY_EXISTS: '🙉 Ya existe una cuenta con ese correo electrónico',
     PHONE_ALREADY_EXISTS: '📱 Ya existe una cuenta registrada con ese número de teléfono',
