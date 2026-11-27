@@ -2,6 +2,8 @@ import express from "express";
 import dotenv from "dotenv";
 import cors from "cors";
 import { connectDB } from "./config/db.js";
+import authRoutes from "./routes/authRoutes.js";
+import { notFound, errorHandler } from "./middlewares/errorMiddleware.js";
 
 dotenv.config();
 
@@ -20,7 +22,12 @@ app.use(express.json());
     res.json({ status: 'ok', service: 'Trip Math API' });
  });
 
- // Espacio para rutas
+// Rutas de la API
+app.use('/api/auth', authRoutes);
+
+// Middlewares de manejo de errores (siempre al final)
+app.use(notFound);
+app.use(errorHandler);
 
  // Arranque del servidor despues de conectar con la base de datos
 connectDB().then(() => {
