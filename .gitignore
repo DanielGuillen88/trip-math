@@ -1,0 +1,12 @@
+# Dependencias
+node_modules/
+
+# Variables de entorno (claves secretas y URI de MongoDB)
+.env
+.env.local
+
+# Archivos del sistema (macOS)
+.DS_Store
+
+# Builds de producción
+dist/
