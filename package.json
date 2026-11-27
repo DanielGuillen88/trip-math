@@ -1,0 +1,8 @@
+{
+  "name": "trip-math-monorepo",
+  "private": true,
+  "workspaces": [
+    "com",
+    "api"
+  ]
+}
