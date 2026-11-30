@@ -30,8 +30,19 @@ app.use(notFound);
 app.use(errorHandler);
 
  // Arranque del servidor despues de conectar con la base de datos
-connectDB().then(() => {
+// connectDB().then(() => {
+//     app.listen(PORT, () => {
+//         console.log(`Servidor Trip Math API corriendo en http://localhost:${PORT}`);
+//     });
+// });
+
+// Solo levantamos el puerto si no estamos ejecutando Mocha
+if (process.env.NODE_ENV !== 'test') {
+  connectDB().then(() => {
     app.listen(PORT, () => {
-        console.log(`Servidor Trip Math API corriendo en http://localhost:${PORT}`);
+      console.log(`Servidor Trip Math API corriendo en http://localhost:${PORT}`);
     });
-});
+  });
+}
+
+export default app;
