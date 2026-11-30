@@ -1,4 +1,6 @@
 import mongoose from 'mongoose';
+import { ERROR_MESSAGES, TRIP_ROLES } from '@trip-math/com';
+
 
 // Sub-esquema para cada participante confirmado del viaje
 const memberSchema = new mongoose.Schema(
@@ -10,7 +12,7 @@ const memberSchema = new mongoose.Schema(
     },
     role: {
       type: String,
-      enum: ['owner', 'member'],
+      enum: TRIP_ROLES,
       default: 'member',
     },
   },
@@ -22,13 +24,13 @@ const tripSchema = new mongoose.Schema(
   {
     title: {
       type: String,
-      required: [true, 'El título del viaje es obligatorio'],
+      required: [true, ERROR_MESSAGES.TRIP.TITLE_REQUIRED],
       trim: true,
     },
     destination: {
       type: String,
+      required: [true, ERROR_MESSAGES.TRIP.MISSING_FIELDS],
       trim: true,
-      default: '',
     },
     description: {
       type: String,
@@ -46,7 +48,7 @@ const tripSchema = new mongoose.Schema(
     budget: {
       type: Number,
       default: 0,
-      min: [0, 'El presupuesto no puede ser negativo'],
+      min: [0, ERROR_MESSAGES.TRIP.INVALID_BUDGET],
     },
     currency: {
       type: String,
