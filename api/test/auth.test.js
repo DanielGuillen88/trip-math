@@ -1,6 +1,5 @@
 import { expect } from 'chai';
 import request from 'supertest';
-import mongoose from 'mongoose';
 import app from '../src/index.js';
 import { connectDB } from '../src/config/db.js';
 import User from '../src/models/User.js';
@@ -25,7 +24,7 @@ describe('Trip Math API - Autenticación (/api/auth)', () => {
   // Limpiar y cerrar conexión al terminar la suite
   after(async () => {
     await User.deleteMany({ email: testUser.email });
-    await mongoose.connection.close();
+    // await mongoose.connection.close();
   });
 
   it('1. GET /api/health debe responder 200 OK', async () => {
