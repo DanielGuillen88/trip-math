@@ -1,6 +1,11 @@
 import mongoose from 'mongoose';
+import {
+  EXPENSE_CATEGORIES,
+  EXPENSE_TYPES,
+  SPLIT_TYPES,
+  ERROR_MESSAGES,
+} from '@trip-math/com';
 
-// Sub-esquema para cada participante que debe asumir una parte de un gasto compartido
 const splitSchema = new mongoose.Schema(
   {
     user: {
@@ -11,52 +16,51 @@ const splitSchema = new mongoose.Schema(
     amount: {
       type: Number,
       required: true,
-      min: [0, 'La parte asignada no puede ser negativa'],
+      min: [0, ERROR_MESSAGES.EXPENSE.INVALID_AMOUNT],
     },
   },
   { _id: false }
 );
 
-// Esquema principal del Gasto
 const expenseSchema = new mongoose.Schema(
   {
     trip: {
       type: mongoose.Schema.Types.ObjectId,
       ref: 'Trip',
       required: true,
-      index: true, // Acelera la consulta de todos los gastos de un viaje
+      index: true,
     },
     title: {
       type: String,
-      required: [true, 'La descripción del gasto es obligatoria'],
+      required: [true, ERROR_MESSAGES.EXPENSE.INVALID_TITLE],
       trim: true,
     },
     amount: {
       type: Number,
-      required: [true, 'El importe es obligatorio'],
-      min: [0.01, 'El importe debe ser mayor que 0'],
+      required: [true, ERROR_MESSAGES.EXPENSE.INVALID_AMOUNT],
+      min: [0.01, ERROR_MESSAGES.EXPENSE.INVALID_AMOUNT],
     },
     category: {
       type: String,
-      enum: ['transport', 'accommodation', 'food', 'activities', 'shopping', 'other'],
+      enum: EXPENSE_CATEGORIES,
       default: 'other',
     },
     expenseType: {
       type: String,
-      enum: ['personal', 'shared'],
-      default: 'shared',
+      enum: EXPENSE_TYPES,
+      default: 'personal',
     },
     paidBy: {
       type: mongoose.Schema.Types.ObjectId,
       ref: 'User',
-      required: true, // Quien pagó el gasto (y el dueño exclusivo si es 'personal')
+      required: [true, ERROR_MESSAGES.EXPENSE.INVALID_PAID_BY],
     },
     splitType: {
       type: String,
-      enum: ['equal', 'exact', 'none'],
+      enum: SPLIT_TYPES,
       default: 'equal',
     },
-    splits: [splitSchema], // Vacío ([]) cuando expenseType es 'personal'
+    splits: [splitSchema],
     date: {
       type: Date,
       default: Date.now,

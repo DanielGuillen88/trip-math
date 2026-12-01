@@ -5,6 +5,7 @@ import { connectDB } from "./config/db.js";
 import authRoutes from "./routes/authRoutes.js";
 import tripRoutes from "./routes/tripRoutes.js";
 import invitationRoutes from './routes/invitationRoutes.js';
+import expenseRoutes from './routes/expenseRoutes.js';
 import { notFound, errorHandler } from "./middlewares/errorMiddleware.js";
 
 dotenv.config();
@@ -28,6 +29,7 @@ app.use(express.json());
 app.use('/api/auth', authRoutes);
 app.use('/api/trips', tripRoutes);
 app.use('/api/invitations', invitationRoutes);
+app.use('/api/expenses', expenseRoutes);
 
 // Middlewares de manejo de errores (siempre al final)
 app.use(notFound);
