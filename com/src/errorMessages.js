@@ -30,6 +30,7 @@ export const ERROR_MESSAGES = {
   },
   INVITATION: {
     MEMBER_PHONE_REQUIRED: '📱 Debes indicar el teléfono del participante',
+    USER_NOT_REGISTERED: '🙈 No existe ningún usuario registrado con ese número de teléfono',
     CANNOT_INVITE_SELF: '⚠️ No puedes invitarte a ti mismo al viaje',
     ALREADY_MEMBER: '‼️ El usuario ya forma parte de este viaje',
     PENDING_INVITATION: '📬 El usuario ya tiene una invitación pendiente de aceptar',

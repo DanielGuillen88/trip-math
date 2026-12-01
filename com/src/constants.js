@@ -11,7 +11,7 @@ export const EXPENSE_TYPES = ['personal', 'shared'];
 
 export const SPLIT_TYPES = ['equal', 'exact', 'none'];
 
-export const INVITATION_STATUSES = ['pending', 'accepted', 'rejected', 'cancelled'];
+export const INVITATION_STATUS = ['pending', 'accepted', 'rejected', 'cancelled'];
 
 export const PAYMENT_METHODS = ['bizum', 'cash', 'transfer', 'card', 'other'];
 
