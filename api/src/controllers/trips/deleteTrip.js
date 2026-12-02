@@ -1,4 +1,7 @@
 import Trip from '../../models/Trip.js';
+import Invitation from '../../models/Invitation.js';
+import Expense from '../../models/Expense.js';
+import Settlement from '../../models/Settlement.js';
 import { ERROR_MESSAGES } from '@trip-math/com';
 
 // @desc    Eliminar un viaje (solo el creador)
