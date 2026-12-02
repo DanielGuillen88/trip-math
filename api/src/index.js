@@ -2,10 +2,7 @@ import express from "express";
 import dotenv from "dotenv";
 import cors from "cors";
 import { connectDB } from "./config/db.js";
-import authRoutes from "./routes/authRoutes.js";
-import tripRoutes from "./routes/tripRoutes.js";
-import invitationRoutes from './routes/invitationRoutes.js';
-import expenseRoutes from './routes/expenseRoutes.js';
+import { authRoutes, tripRoutes, invitationRoutes, expenseRoutes, settlementRoutes } from "./routes/index.js";
 import { notFound, errorHandler } from "./middlewares/errorMiddleware.js";
 
 dotenv.config();
@@ -30,7 +27,7 @@ app.use('/api/auth', authRoutes);
 app.use('/api/trips', tripRoutes);
 app.use('/api/invitations', invitationRoutes);
 app.use('/api/expenses', expenseRoutes);
-
+app.use('/api/settlements', settlementRoutes);
 // Middlewares de manejo de errores (siempre al final)
 app.use(notFound);
 app.use(errorHandler);

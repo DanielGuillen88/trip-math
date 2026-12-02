@@ -18,6 +18,13 @@ const deleteTrip = async (req, res, next) => {
       throw new Error(ERROR_MESSAGES.TRIP.FORBIDDEN_DELETE);
     }
 
+    // para no dejar documentos huérfanos en MongoDB al eliminar un viaje
+    await Promise.all([
+      Invitation.deleteMany({ trip: trip._id }),
+      Expense.deleteMany({ trip: trip._id }),
+      Settlement.deleteMany({ trip: trip._id }),
+    ]);
+
     await trip.deleteOne();
 
     res.json({ message: 'Viaje eliminado correctamente', _id: trip._id });

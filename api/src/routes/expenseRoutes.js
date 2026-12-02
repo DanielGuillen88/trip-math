@@ -1,4 +1,3 @@
-// api/src/routes/expenseRoutes.js
 import express from 'express';
 import { createExpense, getTripExpenses, updateExpense, deleteExpense } from '../controllers/expenses/index.js';
 import { protect } from '../middlewares/authMiddleware.js';
