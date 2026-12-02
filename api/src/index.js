@@ -3,6 +3,7 @@ import dotenv from "dotenv";
 import cors from "cors";
 import { connectDB } from "./config/db.js";
 import { authRoutes, tripRoutes, invitationRoutes, expenseRoutes, settlementRoutes } from "./routes/index.js";
+import { protect } from "./middlewares/authMiddleware.js";
 import { notFound, errorHandler } from "./middlewares/errorMiddleware.js";
 
 dotenv.config();
@@ -24,10 +25,11 @@ app.use(express.json());
 
 // Rutas de la API
 app.use('/api/auth', authRoutes);
-app.use('/api/trips', tripRoutes);
-app.use('/api/invitations', invitationRoutes);
-app.use('/api/expenses', expenseRoutes);
-app.use('/api/settlements', settlementRoutes);
+app.use('/api/trips', protect, tripRoutes);
+app.use('/api/invitations', protect, invitationRoutes);
+app.use('/api/expenses', protect, expenseRoutes);
+app.use('/api/settlements', protect, settlementRoutes);
+
 // Middlewares de manejo de errores (siempre al final)
 app.use(notFound);
 app.use(errorHandler);

@@ -1,18 +1,16 @@
 import express from 'express';
-import {
-  createTrip,
-  getMyTrips,
-  getTripById,
-  updateTrip,
-  deleteTrip,
-} from '../controllers/trips/index.js';
-import { protect } from '../middlewares/authMiddleware.js';
+import { createTrip, getMyTrips, getTripById, updateTrip, deleteTrip, leaveTrip, removeTripMember } from '../controllers/trips/index.js';
 
 const router = express.Router();
 
-router.use(protect);
+router.post('/', createTrip);
+router.get('/', getMyTrips);
+router.get('/:id', getTripById);
+router.put('/:id', updateTrip);
+router.delete('/:id', deleteTrip);
 
-router.route('/').post(createTrip).get(getMyTrips);
-router.route('/:id').get(getTripById).put(updateTrip).delete(deleteTrip);
+// Gestión de miembros del viaje
+router.post('/:id/leave', leaveTrip);
+router.delete('/:id/members/:userId', removeTripMember);
 
 export default router;

@@ -4,6 +4,8 @@ import app from '../src/index.js';
 import { connectDB } from '../src/config/db.js';
 import User from '../src/models/User.js';
 import Trip from '../src/models/Trip.js';
+import Expense from '../src/models/Expense.js';
+import Settlement from '../src/models/Settlement.js';
 import { ERROR_MESSAGES } from '@trip-math/com';
 
 describe('Trip Math API - Gestión de Viajes (/api/trips)', () => {
@@ -202,5 +204,140 @@ describe('Trip Math API - Gestión de Viajes (/api/trips)', () => {
 
     expect(resGetAfter.status).to.equal(404);
     expect(resGetAfter.body.message).to.equal(ERROR_MESSAGES.TRIP.NOT_FOUND);
+  });
+  describe('Gestión de miembros: expulsión y salida voluntaria', () => {
+    let memberTripId = '';
+    let memberId = '';
+    let expenseId = '';
+
+    before(async () => {
+      // Obtener ID del usuario secundario (intruderUser actúa aquí como miembro invitado)
+      const resMe = await request(app)
+        .get('/api/auth/me')
+        .set('Authorization', `Bearer ${intruderToken}`);
+      memberId = resMe.body._id;
+
+      // Crear un viaje con ambos usuarios dentro (owner + member)
+      const trip = await Trip.create({
+        title: 'Test Trip Miembros',
+        destination: 'Praga',
+        budget: 900,
+        owner: ownerId,
+        members: [
+          { user: ownerId, role: 'owner' },
+          { user: memberId, role: 'member' },
+        ],
+      });
+      memberTripId = trip._id.toString();
+
+      // Registrar un gasto compartido de 40 € pagado por el owner (member debe 20 €)
+      const resExpense = await request(app)
+        .post('/api/expenses')
+        .set('Authorization', `Bearer ${ownerToken}`)
+        .send({
+          tripId: memberTripId,
+          title: 'Cena compartida',
+          amount: 40,
+          category: 'food',
+          expenseType: 'shared',
+          splitType: 'equal',
+        });
+      expenseId = resExpense.body._id;
+    });
+
+    after(async () => {
+      await Settlement.deleteMany({ trip: memberTripId });
+      await Expense.deleteMany({ trip: memberTripId });
+      await Trip.deleteMany({ _id: memberTripId });
+    });
+
+    it('12. DELETE /api/trips/:id/members/:userId debe impedir al owner expulsarse a sí mismo (400)', async () => {
+      const res = await request(app)
+        .delete(`/api/trips/${memberTripId}/members/${ownerId}`)
+        .set('Authorization', `Bearer ${ownerToken}`);
+
+      expect(res.status).to.equal(400);
+      expect(res.body.message).to.equal(ERROR_MESSAGES.TRIP.FORBIDDEN_REMOVE_OWNER);
+    });
+
+    it('13. POST /api/trips/:id/leave debe impedir al owner abandonar su propio viaje (400)', async () => {
+      const res = await request(app)
+        .post(`/api/trips/${memberTripId}/leave`)
+        .set('Authorization', `Bearer ${ownerToken}`);
+
+      expect(res.status).to.equal(400);
+      expect(res.body.message).to.equal(ERROR_MESSAGES.TRIP.FORBIDDEN_REMOVE_OWNER);
+    });
+
+    it('14. DELETE /api/trips/:id/members/:userId debe bloquear con 403 si quien expulsa no es el owner', async () => {
+      const res = await request(app)
+        .delete(`/api/trips/${memberTripId}/members/${ownerId}`)
+        .set('Authorization', `Bearer ${intruderToken}`);
+
+      expect(res.status).to.equal(403);
+      expect(res.body.message).to.equal(ERROR_MESSAGES.TRIP.FORBIDDEN_MANAGE_MEMBERS);
+    });
+
+    it('15. DELETE /api/trips/:id/members/:userId debe bloquear con 400 si el miembro tiene deudas pendientes', async () => {
+      const res = await request(app)
+        .delete(`/api/trips/${memberTripId}/members/${memberId}`)
+        .set('Authorization', `Bearer ${ownerToken}`);
+
+      expect(res.status).to.equal(400);
+      expect(res.body.message).to.equal(ERROR_MESSAGES.TRIP.PENDING_SETTLEMENTS);
+    });
+
+    it('16. POST /api/trips/:id/leave debe bloquear con 400 si el miembro intenta salir con deudas pendientes', async () => {
+      const res = await request(app)
+        .post(`/api/trips/${memberTripId}/leave`)
+        .set('Authorization', `Bearer ${intruderToken}`);
+
+      expect(res.status).to.equal(400);
+      expect(res.body.message).to.equal(ERROR_MESSAGES.TRIP.PENDING_SETTLEMENTS);
+    });
+
+    it('17. POST /api/trips/:id/leave debe permitir abandonar el viaje una vez saldada la deuda', async () => {
+      // Saldar los 20 € pendientes mediante una liquidación
+      const resSettle = await request(app)
+        .post('/api/settlements')
+        .set('Authorization', `Bearer ${intruderToken}`)
+        .send({
+          tripId: memberTripId,
+          from: memberId,
+          to: ownerId,
+          amount: 20,
+          paymentMethod: 'bizum',
+        });
+      expect(resSettle.status).to.equal(201);
+
+      // Ahora el miembro sí puede salir del viaje
+      const resLeave = await request(app)
+        .post(`/api/trips/${memberTripId}/leave`)
+        .set('Authorization', `Bearer ${intruderToken}`);
+
+      expect(resLeave.status).to.equal(200);
+      expect(resLeave.body.tripId).to.equal(memberTripId);
+
+      // Verificar que ya no aparece en trip.members
+      const resTrip = await request(app)
+        .get(`/api/trips/${memberTripId}`)
+        .set('Authorization', `Bearer ${ownerToken}`);
+
+      expect(resTrip.body.members).to.have.lengthOf(1);
+    });
+
+    it('18. DELETE /api/trips/:id/members/:userId debe permitir al owner expulsar a un miembro con saldo a cero', async () => {
+      // Volvemos a añadir al miembro (con saldo 0 porque los gastos y pagos previos ya cuadraban)
+      await Trip.findByIdAndUpdate(memberTripId, {
+        $push: { members: { user: memberId, role: 'member' } },
+      });
+
+      const resRemove = await request(app)
+        .delete(`/api/trips/${memberTripId}/members/${memberId}`)
+        .set('Authorization', `Bearer ${ownerToken}`);
+
+      expect(resRemove.status).to.equal(200);
+      expect(resRemove.body.trip.members).to.have.lengthOf(1);
+    });
   });
 });
