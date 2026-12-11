@@ -18,7 +18,7 @@ export const Navbar = () => {
         <div className="flex-none flex items-center gap-3">
           <div className="hidden sm:flex items-center gap-2 text-sm text-base-content/80">
             <User className="w-4 h-4" />
-            <span className="font-medium">{user.name}</span>
+            <span className="font-medium">Hola, {user.name}!</span>
           </div>
           <button
             onClick={logout}

@@ -1,12 +1,20 @@
 import { useEffect, useState } from 'react';
-import { MapPin, Users, MailCheck, Check, X } from 'lucide-react';
+import { MapPin, Users, MailCheck, Check, X, Plus, Calendar, Pencil, Trash2 } from 'lucide-react';
+import { Link } from 'react-router-dom';
 import { apiRequest } from '../services/api.js';
+import { useAuth } from '../context/AuthContext.jsx';
 import { Navbar } from '../components/layout/Navbar.jsx';
+import { CreateTripModal } from '../components/trips/CreateTripModal.jsx';
 
 export const DashboardPage = () => {
+  const { user } = useAuth();
   const [trips, setTrips] = useState([]);
   const [invitations, setInvitations] = useState([]);
   const [loading, setLoading] = useState(true);
+
+  const [isModalOpen, setIsModalOpen] = useState(false);
+  const [tripToEdit, setTripToEdit] = useState(null);
+  const [deletingId, setDeletingId] = useState(null);
 
   const fetchData = async () => {
     try {
@@ -37,6 +45,62 @@ export const DashboardPage = () => {
     } catch (error) {
       alert(error.message);
     }
+  };
+
+  const openCreateModal = () => {
+    setTripToEdit(null);
+    setIsModalOpen(true);
+  };
+
+  const openEditModal = (e, trip) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setTripToEdit(trip);
+    setIsModalOpen(true);
+  };
+
+  const handleCloseModal = () => {
+    setIsModalOpen(false);
+    setTripToEdit(null);
+  };
+
+  const handleTripCreated = (newTrip) => {
+    setTrips((prev) => [newTrip, ...prev]);
+  };
+
+  const handleTripUpdated = (updatedTrip) => {
+    setTrips((prev) =>
+      prev.map((t) => (t._id === updatedTrip._id ? updatedTrip : t))
+    );
+  };
+
+  const handleDeleteTrip = async (e, trip) => {
+    e.preventDefault();
+    e.stopPropagation();
+
+    const confirmed = window.confirm(
+      `¿Seguro que quieres eliminar el viaje "${trip.title}"? Esta acción borrará también todos sus gastos y liquidaciones.`
+    );
+    if (!confirmed) return;
+
+    setDeletingId(trip._id);
+    try {
+      await apiRequest(`/trips/${trip._id}`, { method: 'DELETE' });
+      setTrips((prev) => prev.filter((t) => t._id !== trip._id));
+    } catch (error) {
+      alert(error.message);
+    } finally {
+      setDeletingId(null);
+    }
+  };
+
+  const formatDateRange = (startDate, endDate) => {
+    if (!startDate && !endDate) return null;
+    const fmt = (d) =>
+      new Date(d).toLocaleDateString('es-ES', { day: '2-digit', month: 'short' });
+    if (startDate && endDate) return `${fmt(startDate)} – ${fmt(endDate)}`;
+    if (startDate) return `Desde ${fmt(startDate)}`;
+    return `Hasta ${fmt(endDate)}`;
   };
 
   return (
@@ -88,6 +152,13 @@ export const DashboardPage = () => {
         <section className="space-y-4">
           <div className="flex items-center justify-between">
             <h1 className="text-2xl font-bold">Mis Viajes</h1>
+            <button
+              onClick={openCreateModal}
+              className="btn btn-primary btn-sm sm:btn-md gap-2"
+            >
+              <Plus className="w-4 h-4" />
+              Nuevo viaje
+            </button>
           </div>
 
           {loading ? (
@@ -95,37 +166,104 @@ export const DashboardPage = () => {
               <span className="loading loading-spinner loading-lg text-primary" />
             </div>
           ) : trips.length === 0 ? (
-            <div className="card bg-base-100 shadow-sm p-8 text-center">
+            <div className="card bg-base-100 shadow-sm p-8 text-center space-y-4">
               <p className="text-base-content/70">
                 Todavía no participas en ningún viaje. ¡Crea el primero para empezar a dividir gastos!
               </p>
+              <div>
+                <button
+                  onClick={openCreateModal}
+                  className="btn btn-primary gap-2"
+                >
+                  <Plus className="w-4 h-4" />
+                  Crear mi primer viaje
+                </button>
+              </div>
             </div>
           ) : (
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              {trips.map((trip) => (
-                <div key={trip._id} className="card bg-base-100 shadow-md hover:shadow-lg transition-shadow">
-                  <div className="card-body">
-                    <h2 className="card-title">{trip.title}</h2>
-                    <p className="text-sm text-base-content/70 flex items-center gap-1">
-                      <MapPin className="w-4 h-4 text-primary" />
-                      {trip.destination}
-                    </p>
-                    <div className="flex items-center justify-between mt-4 pt-3 border-t border-base-200 text-sm">
-                      <span className="flex items-center gap-1 text-base-content/70">
-                        <Users className="w-4 h-4" />
-                        {trip.members?.length || 1} miembros
-                      </span>
-                      <span className="font-semibold text-primary">
-                        {trip.budget} {trip.currency}
-                      </span>
+              {trips.map((trip) => {
+                const dateLabel = formatDateRange(trip.startDate, trip.endDate);
+                const ownerId = trip.owner?._id || trip.owner;
+                const isOwner = ownerId === user?._id;
+                const isDeleting = deletingId === trip._id;
+
+                return (
+                  <Link
+                    key={trip._id}
+                    to={`/trips/${trip._id}`}
+                    className="card bg-base-100 shadow-md hover:shadow-lg transition-all hover:-translate-y-0.5"
+                  >
+                    <div className="card-body">
+                      <div className="flex items-start justify-between gap-2">
+                        <h2 className="card-title leading-snug">{trip.title}</h2>
+
+                        {isOwner && (
+                          <div className="flex items-center gap-1 shrink-0 -mr-2 -mt-1">
+                            <button
+                              type="button"
+                              onClick={(e) => openEditModal(e, trip)}
+                              disabled={isDeleting}
+                              className="btn btn-ghost btn-xs btn-square text-base-content/70 hover:text-primary"
+                              title="Editar viaje"
+                            >
+                              <Pencil className="w-3.5 h-3.5" />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={(e) => handleDeleteTrip(e, trip)}
+                              disabled={isDeleting}
+                              className="btn btn-ghost btn-xs btn-square text-base-content/70 hover:text-error"
+                              title="Eliminar viaje"
+                            >
+                              {isDeleting ? (
+                                <span className="loading loading-spinner loading-xs" />
+                              ) : (
+                                <Trash2 className="w-3.5 h-3.5" />
+                              )}
+                            </button>
+                          </div>
+                        )}
+                      </div>
+
+                      <p className="text-sm text-base-content/70 flex items-center gap-1">
+                        <MapPin className="w-4 h-4 text-primary shrink-0" />
+                        {trip.destination}
+                      </p>
+
+                      {dateLabel && (
+                        <p className="text-xs text-base-content/60 flex items-center gap-1">
+                          <Calendar className="w-3.5 h-3.5 shrink-0" />
+                          {dateLabel}
+                        </p>
+                      )}
+
+                      <div className="flex items-center justify-between mt-4 pt-3 border-t border-base-200 text-sm">
+                        <span className="flex items-center gap-1 text-base-content/70">
+                          <Users className="w-4 h-4" />
+                          {trip.members?.length || 1}{' '}
+                          {(trip.members?.length || 1) === 1 ? 'miembro' : 'miembros'}
+                        </span>
+                        <span className="font-semibold text-primary">
+                          {trip.budget} {trip.currency}
+                        </span>
+                      </div>
                     </div>
-                  </div>
-                </div>
-              ))}
+                  </Link>
+                );
+              })}
             </div>
           )}
         </section>
       </main>
+
+      <CreateTripModal
+        isOpen={isModalOpen}
+        onClose={handleCloseModal}
+        onTripCreated={handleTripCreated}
+        onTripUpdated={handleTripUpdated}
+        tripToEdit={tripToEdit}
+      />
     </div>
   );
 };

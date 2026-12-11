@@ -47,3 +47,32 @@ export const isValidPassword = (password) => {
   if (typeof password !== 'string') return false;
   return PASSWORD_REGEX.test(password);
 };
+
+// Valida que las fechas (si existen) sean válidas y que endDate no sea anterior a startDate
+export const isValidDateRange = (startDate, endDate) => {
+  if (!startDate && !endDate) return true;
+  if (startDate && Number.isNaN(new Date(startDate).getTime())) return false;
+  if (endDate && Number.isNaN(new Date(endDate).getTime())) return false;
+  if (startDate && endDate && new Date(endDate) < new Date(startDate)) return false;
+  return true;
+};
+
+// Si falta una de las dos fechas, la completa con la otra; si faltan ambas, usa fallback (ej. hoy)
+export const normalizeDateRange = (startDate, endDate, fallback = '') => {
+  const start = startDate || endDate || fallback;
+  const end = endDate || startDate || fallback;
+  return { startDate: start, endDate: end };
+};
+
+// Valida que el presupuesto sea un número entero estricto mayor o igual que 1
+export const isValidBudget = (budget) => {
+  if (budget === '' || budget === null || budget === undefined || typeof budget === 'boolean') {
+    return false;
+  }
+  if (typeof budget === 'string' && budget.trim() === '') {
+    return false;
+  }
+
+  const numericBudget = Number(budget);
+  return Number.isInteger(numericBudget) && numericBudget >= 1;
+};
