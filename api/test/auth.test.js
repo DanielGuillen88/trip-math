@@ -70,7 +70,7 @@ describe('Trip Math API - Autenticación (/api/auth)', () => {
       });
 
     expect(res.status).to.equal(400);
-    expect(res.body.message).to.equal(ERROR_MESSAGES.AUTH.INVALID_FULL_NAME);
+    expect(res.body.message).to.equal(ERROR_MESSAGES.AUTH.INVALID_NAME);
   });
 
   it('5. POST /api/auth/login debe permitir iniciar sesión con teléfono (formato 0034) y devolver token', async () => {

@@ -1,28 +1,51 @@
-import { useState } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Compass, Phone, Lock, AlertCircle } from 'lucide-react';
+import { Compass, Phone, Lock, AlertCircle, CheckCircle2 } from 'lucide-react';
+import { ERROR_MESSAGES, isValidPhone } from '@trip-math/com';
 import { useAuth } from '../context/AuthContext.jsx';
 
 export const LoginPage = () => {
   const { login } = useAuth();
   const navigate = useNavigate();
 
-  const [identifier, setIdentifier] = useState('');
+  const [phone, setPhone] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
+  const [success, setSuccess] = useState('');
   const [submitting, setSubmitting] = useState(false);
+
+  const redirectTimerRef = useRef(null);
+
+  useEffect(() => {
+    return () => {
+      if (redirectTimerRef.current) clearTimeout(redirectTimerRef.current);
+    };
+  }, []);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError('');
-    setSubmitting(true);
+    setSuccess('');
 
+    if (!isValidPhone(phone)) {
+      setError(ERROR_MESSAGES.AUTH.INVALID_PHONE);
+      return;
+    }
+    if (!password) {
+      setError(ERROR_MESSAGES.AUTH.MISSING_FIELDS || 'Introduce tu contraseña');
+      return;
+    }
+
+    setSubmitting(true);
     try {
-      await login({ identifier, password });
-      navigate('/');
+      const userData = await login({ phone, password });
+      setSuccess(`¡Hola de nuevo, ${userData.name.split(' ')[0]}! Entrando...`);
+
+      redirectTimerRef.current = setTimeout(() => {
+        navigate('/');
+      }, 3000);
     } catch (err) {
       setError(err.message);
-    } finally {
       setSubmitting(false);
     }
   };
@@ -37,7 +60,7 @@ export const LoginPage = () => {
             </div>
             <h1 className="text-2xl font-bold">Bienvenido a Trip Math</h1>
             <p className="text-sm text-base-content/70">
-              Divide gastos de viaje sin complicaciones
+              Inicia sesión con tu número de móvil
             </p>
           </div>
 
@@ -48,20 +71,30 @@ export const LoginPage = () => {
             </div>
           )}
 
-          <form onSubmit={handleSubmit} className="space-y-4">
+          {success && (
+            <div role="alert" className="alert alert-success text-sm py-2">
+              <CheckCircle2 className="w-4 h-4 shrink-0" />
+              <span>{success}</span>
+            </div>
+          )}
+
+          <form onSubmit={handleSubmit} noValidate className="space-y-4">
             <label className="form-control w-full">
               <div className="label">
-                <span className="label-text font-medium">Teléfono o Email</span>
+                <span className="label-text font-medium">Teléfono móvil</span>
               </div>
               <div className="input input-bordered flex items-center gap-2">
                 <Phone className="w-4 h-4 text-base-content/50" />
+                <span className="text-sm font-semibold text-base-content/60 border-r border-base-300 pr-2">
+                  +34
+                </span>
                 <input
-                  type="text"
-                  placeholder="600 11 22 33 o tu@email.com"
+                  type="tel"
+                  placeholder="612 34 56 78"
                   className="grow"
-                  value={identifier}
-                  onChange={(e) => setIdentifier(e.target.value)}
-                  required
+                  value={phone}
+                  onChange={(e) => setPhone(e.target.value)}
+                  disabled={submitting || Boolean(success)}
                 />
               </div>
             </label>
@@ -78,17 +111,23 @@ export const LoginPage = () => {
                   className="grow"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  required
+                  disabled={submitting || Boolean(success)}
                 />
               </div>
             </label>
 
             <button
               type="submit"
-              disabled={submitting}
+              disabled={submitting || Boolean(success)}
               className="btn btn-primary w-full mt-2"
             >
-              {submitting ? <span className="loading loading-spinner loading-sm" /> : 'Iniciar sesión'}
+              {success ? (
+                'Entrando...'
+              ) : submitting ? (
+                <span className="loading loading-spinner loading-sm" />
+              ) : (
+                'Iniciar sesión'
+              )}
             </button>
           </form>
 

@@ -1,7 +1,8 @@
-import { useState } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Compass, User, Mail, Phone, Lock, AlertCircle } from 'lucide-react';
+import { Compass, User, Mail, Phone, Lock, AlertCircle, CheckCircle2 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext.jsx';
+import { ERROR_MESSAGES, isValidFullName, isValidPhone, isValidEmail, isValidPassword } from '@trip-math/com';
 
 export const RegisterPage = () => {
   const { register } = useAuth();
@@ -14,7 +15,16 @@ export const RegisterPage = () => {
     password: '',
   });
   const [error, setError] = useState('');
+  const [success, setSuccess] = useState('');
   const [submitting, setSubmitting] = useState(false);
+
+  const redirectTimerRef = useRef(null);
+
+  useEffect(() => {
+    return () => {
+      if (redirectTimerRef.current) clearTimeout(redirectTimerRef.current);
+    };
+  }, []);
 
   const handleChange = (e) => {
     setFormData((prev) => ({ ...prev, [e.target.name]: e.target.value }));
@@ -23,14 +33,37 @@ export const RegisterPage = () => {
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError('');
-    setSubmitting(true);
+    setSuccess('');
 
+    // 1. Validaciones previas en cliente
+    if (!isValidFullName(formData.name)) {
+      setError(ERROR_MESSAGES.AUTH.INVALID_NAME);
+      return;
+    }
+    if (!isValidPhone(formData.phone)) {
+      setError(ERROR_MESSAGES.AUTH.INVALID_PHONE);
+      return;
+    }
+    if (!isValidEmail(formData.email)) {
+      setError(ERROR_MESSAGES.AUTH.INVALID_EMAIL);
+      return;
+    }
+    if (!isValidPassword(formData.password)) {
+      setError(ERROR_MESSAGES.AUTH.INVALID_PASSWORD);
+      return;
+    }
+
+    // 2. Llamada a la API y transición suave
+    setSubmitting(true);
     try {
       await register(formData);
-      navigate('/');
+      setSuccess('¡Registro completado con éxito! Preparando tus viajes...');
+
+      redirectTimerRef.current = setTimeout(() => {
+        navigate('/');
+      }, 3000);
     } catch (err) {
       setError(err.message);
-    } finally {
       setSubmitting(false);
     }
   };
@@ -56,7 +89,14 @@ export const RegisterPage = () => {
             </div>
           )}
 
-          <form onSubmit={handleSubmit} className="space-y-3">
+          {success && (
+            <div role="alert" className="alert alert-success text-sm py-2">
+              <CheckCircle2 className="w-4 h-4 shrink-0" />
+              <span>{success}</span>
+            </div>
+          )}
+
+          <form onSubmit={handleSubmit} noValidate className="space-y-3">
             <label className="form-control w-full">
               <div className="label">
                 <span className="label-text font-medium">Nombre y Apellido</span>
@@ -66,11 +106,11 @@ export const RegisterPage = () => {
                 <input
                   type="text"
                   name="name"
-                  placeholder="Daniel Guillén"
+                  placeholder="Ejemplo: Daniel Guillén"
                   className="grow"
                   value={formData.name}
                   onChange={handleChange}
-                  required
+                  disabled={submitting || Boolean(success)}
                 />
               </div>
             </label>
@@ -84,11 +124,11 @@ export const RegisterPage = () => {
                 <input
                   type="tel"
                   name="phone"
-                  placeholder="633 11 22 33"
+                  placeholder="Ejemplo: 633 11 22 33"
                   className="grow"
                   value={formData.phone}
                   onChange={handleChange}
-                  required
+                  disabled={submitting || Boolean(success)}
                 />
               </div>
             </label>
@@ -102,11 +142,11 @@ export const RegisterPage = () => {
                 <input
                   type="email"
                   name="email"
-                  placeholder="daniel@tripmath.es"
+                  placeholder="Ejemplo: daniel@tripmath.es"
                   className="grow"
                   value={formData.email}
                   onChange={handleChange}
-                  required
+                  disabled={submitting || Boolean(success)}
                 />
               </div>
             </label>
@@ -120,21 +160,27 @@ export const RegisterPage = () => {
                 <input
                   type="password"
                   name="password"
-                  placeholder="Mínimo 6 caracteres y 1 número"
+                  placeholder="Mínimo 6 caracteres"
                   className="grow"
                   value={formData.password}
                   onChange={handleChange}
-                  required
+                  disabled={submitting || Boolean(success)}
                 />
               </div>
             </label>
 
             <button
               type="submit"
-              disabled={submitting}
+              disabled={submitting || Boolean(success)}
               className="btn btn-primary w-full mt-2"
             >
-              {submitting ? <span className="loading loading-spinner loading-sm" /> : 'Registrarme'}
+              {success ? (
+                'Redirigiendo...'
+              ) : submitting ? (
+                <span className="loading loading-spinner loading-sm" />
+              ) : (
+                'Registrarme'
+              )}
             </button>
           </form>
 

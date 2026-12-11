@@ -1,15 +1,19 @@
 export const ERROR_MESSAGES = {
   AUTH: {
-    MISSING_FIELDS: '🙏🏻 Por favor, completa todos los campos obligatorios',
-    INVALID_FULL_NAME: '👤 Introduce tu nombre y apellido válidos (solo letras, mínimo dos palabras)',
-    PASSWORD_TOO_SHORT: '❌ La contraseña debe tener al menos 6 caracteres',
-    EMAIL_ALREADY_EXISTS: '⚠️ Ya existe una cuenta con ese correo electrónico',
-    PHONE_ALREADY_EXISTS: '⚠️ Ya existe una cuenta registrada con ese número de teléfono',
-    DUPLICATE_RECORD: '⚠️ Ya existe un registro con esos datos',
-    INVALID_PHONE: '📵 Introduce un número de teléfono válido, 9 dígitos sin guiones ni letras',
-    INVALID_CREDENTIALS: '❌ Credenciales inválidas',
-    USER_NOT_FOUND: '⁉️ No existe ningún usuario registrado con esos datos',
-    NOT_AUTHORIZED: '⛔️ No autorizado, token ausente o no válido',
+    MISSING_FIELDS: '🙏🏻 Por favor, completa todos los campos obligatorios del formulario 🫶🏻',
+    
+    INVALID_NAME: '❌ Introduce tu nombre y apellido válidos (solo letras, mínimo dos palabras) 🙏🏻',
+    INVALID_EMAIL: '❌ Introduce un correo electrónico válido 🙏🏻',
+    INVALID_PHONE: '❌ Introduce un número de teléfono válido, 9 dígitos sin guiones ni letras 🙏🏻',
+    INVALID_PASSWORD: '❌ La contraseña debe tener al menos 6 caracteres 🙏🏻',
+    
+    EMAIL_ALREADY_EXISTS: '⚠️ Ya existe una cuenta con ese correo electrónico 🥲',
+    PHONE_ALREADY_EXISTS: '⚠️ Ya existe una cuenta registrada con ese número de teléfono 🥲',
+
+    USER_NOT_FOUND: '⁉️ No existe ningún usuario registrado con esos datos 🥲',    
+    INVALID_CREDENTIALS: '❌ Credenciales inválidas 😵',
+
+    NOT_AUTHORIZED: '⛔️ No autorizado, token ausente o no válido 😵',
   },
   TRIP: {
     INVALID_ID: '❌ ID de viaje no válido',

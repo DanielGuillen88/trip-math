@@ -1,8 +1,14 @@
 // Exige el prefijo +34 seguido de 9 dígitos españoles válidos (empezando por 6, 7, 8 o 9)
 export const PHONE_REGEX = /^\+34[6789][0-9]{8}$/;
 
+// Exige correo electrónico válido (formato básico)
+export const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
 // Exige al menos nombre y apellido (mínimo 2 palabras), permitiendo tildes, ñ, ç, espacios, guiones y apóstrofos
 export const FULL_NAME_REGEX = /^[A-Za-zÀ-ÖØ-öø-ÿ]+(?:[.' -][A-Za-zÀ-ÖØ-öø-ÿ]+)+$/;
+
+// Exige al menos 6 caracteres y como mínimo un dígito numérico
+export const PASSWORD_REGEX = /^(?=.*\d).{6,}$/;
 
 export const normalizePhone = (phone) => {
   if (typeof phone !== 'string') return '';
@@ -27,7 +33,17 @@ export const isValidPhone = (phone) => {
   return PHONE_REGEX.test(normalizePhone(phone));
 };
 
+export const isValidEmail = (email) => {
+  if (typeof email !== 'string') return false;
+  return EMAIL_REGEX.test(email.trim());
+};
+
 export const isValidFullName = (name) => {
   if (typeof name !== 'string') return false;
   return FULL_NAME_REGEX.test(name.trim());
+};
+
+export const isValidPassword = (password) => {
+  if (typeof password !== 'string') return false;
+  return PASSWORD_REGEX.test(password);
 };
