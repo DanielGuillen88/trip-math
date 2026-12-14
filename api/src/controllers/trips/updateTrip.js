@@ -1,5 +1,5 @@
 import Trip from '../../models/Trip.js';
-import { ERROR_MESSAGES } from '@trip-math/com';
+import { ERROR_MESSAGES, isValidString, isValidBudget, toDateInput, isValidDateRange, normalizeDateRange, getTodayLocal } from '@trip-math/com';
 
 // @desc    Actualizar un viaje (solo el creador)
 // @route   PUT /api/trips/:id
@@ -24,7 +24,7 @@ const updateTrip = async (req, res, next) => {
     const { title, destination, description, startDate, endDate, budget, currency } = req.body;
 
     if (title !== undefined) {
-      if (!title.trim()) {
+      if (!isValidString(title)) {
         res.status(400);
         throw new Error(ERROR_MESSAGES.TRIP.TITLE_REQUIRED);
       }
@@ -32,31 +32,55 @@ const updateTrip = async (req, res, next) => {
     }
 
     if (destination !== undefined) {
-      if (!destination.trim()) {
+      if (!isValidString(destination)) {
         res.status(400);
         throw new Error(ERROR_MESSAGES.TRIP.DESTINATION_REQUIRED);
       }
       trip.destination = destination.trim();
     }
+    if (description !== undefined) {
+      if (description !== null && typeof description !== 'string') {
+        res.status(400);
+        throw new Error(ERROR_MESSAGES.TRIP.INVALID_DESCRIPTION);
+      }
+
+      trip.description = description?.trim() ?? '';
+    }
 
     if (budget !== undefined) {
-      if (typeof budget !== 'number' || Number.isNaN(budget) || budget < 0) {
+      if (!isValidBudget(budget)) {
         res.status(400);
         throw new Error(ERROR_MESSAGES.TRIP.INVALID_BUDGET);
       }
-      trip.budget = budget;
+      trip.budget = Number(budget);
     }
 
-    if (description !== undefined) trip.description = description.trim();
-    if (startDate !== undefined) trip.startDate = startDate;
-    if (endDate !== undefined) trip.endDate = endDate;
-
-    if (trip.startDate && trip.endDate && new Date(trip.endDate) < new Date(trip.startDate)) {
-      res.status(400);
-      throw new Error(ERROR_MESSAGES.TRIP.INVALID_DATES);
+    if (currency !== undefined) {
+      trip.currency = currency;
     }
 
-    if (currency !== undefined) trip.currency = currency.toUpperCase().trim();
+    // Normalizar y validar fechas si se modifica alguna de ellas
+    if (startDate !== undefined || endDate !== undefined) {
+      const currentStart = toDateInput(trip.startDate);
+      const currentEnd = toDateInput(trip.endDate);
+
+      const {
+        startDate: normalizedStartDate,
+        endDate: normalizedEndDate
+      } = normalizeDateRange(
+        startDate !== undefined ? startDate : currentStart,
+        endDate !== undefined ? endDate : currentEnd,
+        currentStart || currentEnd || getTodayLocal()
+      );
+
+      if (!isValidDateRange(normalizedStartDate, normalizedEndDate)) {
+        res.status(400);
+        throw new Error(ERROR_MESSAGES.TRIP.INVALID_DATES);
+      }
+
+      trip.startDate = normalizedStartDate;
+      trip.endDate = normalizedEndDate;
+    }
 
     await trip.save();
 

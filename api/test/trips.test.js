@@ -90,6 +90,7 @@ describe('Trip Math API - Gestión de Viajes (/api/trips)', () => {
       .send({
         title: 'Test Trip Fechas Mal',
         destination: 'New York',
+        budget: 500,
         startDate: '2026-10-15',
         endDate: '2026-10-10',
       });
@@ -139,6 +140,38 @@ describe('Trip Math API - Gestión de Viajes (/api/trips)', () => {
 
     expect(resIntruder.status).to.equal(200);
     expect(resIntruder.body).to.be.an('array').with.lengthOf(0);
+  });
+
+  it('7b. Debe fallar con 400 si el presupuesto es 0, decimal o negativo', async () => {
+    for (const invalidBudget of [0, -50, 99.95]) {
+      const res = await request(app)
+        .post('/api/trips')
+        .set('Authorization', `Bearer ${ownerToken}`)
+        .send({
+          title: 'Viaje Presupuesto Inválido',
+          destination: 'Lisboa',
+          budget: invalidBudget,
+        });
+
+      expect(res.status).to.equal(400);
+      expect(res.body.message).to.equal(ERROR_MESSAGES.TRIP.INVALID_BUDGET);
+    }
+  });
+
+  it('7c. Debe autocompletar startDate con endDate cuando solo se envía endDate', async () => {
+    const res = await request(app)
+      .post('/api/trips')
+      .set('Authorization', `Bearer ${ownerToken}`)
+      .send({
+        title: 'Viaje Solo Fecha Fin',
+        destination: 'Oporto',
+        budget: 400,
+        endDate: '2026-11-20',
+      });
+
+    expect(res.status).to.equal(201);
+    expect(res.body.startDate.slice(0, 10)).to.equal('2026-11-20');
+    expect(res.body.endDate.slice(0, 10)).to.equal('2026-11-20');
   });
 
   it('7. GET /api/trips/:id debe devolver el viaje al miembro y bloquear con 403 a un intruso', async () => {

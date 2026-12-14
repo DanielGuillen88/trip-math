@@ -22,6 +22,7 @@ export const ERROR_MESSAGES = {
     DESTINATION_REQUIRED: '📍 El destino del viaje es obligatorio 🛫',
     INVALID_BUDGET: '💶 El presupuesto debe ser un número entero mayor a 0 🤑',
     INVALID_DATES: '📅 La fecha de fin no puede ser anterior a la fecha de inicio ⁉️',
+    INVALID_DESCRIPTION: '⚠️ La descripción debe ser un texto o dejarse vacía ⚠️',
 
     FORBIDDEN_ACCESS: '⛔️ No tienes acceso a este viaje 🚫',
     FORBIDDEN_MANAGE_MEMBERS: '⛔️ Solo el creador del viaje puede gestionar participantes 🚫',

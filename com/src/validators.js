@@ -10,6 +10,10 @@ export const FULL_NAME_REGEX = /^[A-Za-zÀ-ÖØ-öø-ÿ]+(?:[.' -][A-Za-zÀ-ÖØ
 // Exige al menos 6 caracteres y como mínimo un dígito numérico
 export const PASSWORD_REGEX = /^(?=.*\d).{6,}$/;
 
+export const isValidString = (value) => {
+    return typeof value === 'string' && value.trim().length > 0;
+};
+
 export const normalizePhone = (phone) => {
   if (typeof phone !== 'string') return '';
 
@@ -48,6 +52,19 @@ export const isValidPassword = (password) => {
   return PASSWORD_REGEX.test(password);
 };
 
+// Trae la fecha actual en formato local (YYYY-MM-DD)
+export const getTodayLocal = () => {
+  const now = new Date();
+  const offset = now.getTimezoneOffset() * 60000;
+  return new Date(now.getTime() - offset).toISOString().slice(0, 10);
+};
+
+// Convierte una fecha ISO a formato local (YYYY-MM-DD)
+export const toDateInput = (isoDate, fallback = '') => {
+  if (!isoDate) return fallback;
+  return new Date(isoDate).toISOString().slice(0, 10);
+};
+
 // Valida que las fechas (si existen) sean válidas y que endDate no sea anterior a startDate
 export const isValidDateRange = (startDate, endDate) => {
   if (!startDate && !endDate) return true;
@@ -66,13 +83,11 @@ export const normalizeDateRange = (startDate, endDate, fallback = '') => {
 
 // Valida que el presupuesto sea un número entero estricto mayor o igual que 1
 export const isValidBudget = (budget) => {
-  if (budget === '' || budget === null || budget === undefined || typeof budget === 'boolean') {
-    return false;
-  }
-  if (typeof budget === 'string' && budget.trim() === '') {
+  if (typeof budget !== 'number' && typeof budget !== 'string') {
     return false;
   }
 
   const numericBudget = Number(budget);
+
   return Number.isInteger(numericBudget) && numericBudget >= 1;
 };

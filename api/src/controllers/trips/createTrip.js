@@ -1,5 +1,5 @@
 import Trip from '../../models/Trip.js';
-import { ERROR_MESSAGES } from '@trip-math/com';
+import { ERROR_MESSAGES, isValidString, isValidBudget, isValidDateRange, normalizeDateRange, getTodayLocal } from '@trip-math/com';
 
 // @desc    Crear un nuevo viaje
 // @route   POST /api/trips
@@ -9,19 +9,23 @@ const createTrip = async (req, res, next) => {
     const { title, destination, description, startDate, endDate, budget, currency } = req.body;
 
     // 1. Validar campos obligatorios (título y destino)
-    if (!title?.trim() || !destination?.trim()) {
+    if (!isValidString(title) || !isValidString(destination)) {
       res.status(400);
       throw new Error(ERROR_MESSAGES.TRIP.MISSING_FIELDS);
     }
 
     // 2. Validar presupuesto si se envía
-    if (budget !== undefined && (typeof budget !== 'number' || Number.isNaN(budget) || budget < 0)) {
+    if (!isValidBudget(budget)) {
       res.status(400);
       throw new Error(ERROR_MESSAGES.TRIP.INVALID_BUDGET);
     }
 
-    // 3. Validar coherencia de fechas si se envían ambas
-    if (startDate && endDate && new Date(endDate) < new Date(startDate)) {
+
+    // 3. Normalizar fechas: si falta una de las dos, se completa con la otra; si faltan ambas, se deja HOY
+    const { startDate: normalizedStartDate, endDate: normalizedEndDate } = normalizeDateRange(startDate, endDate, getTodayLocal());
+
+    // 4. Validar coherencia de fechas si se envían ambas
+    if (!isValidDateRange(normalizedStartDate, normalizedEndDate)) {
       res.status(400);
       throw new Error(ERROR_MESSAGES.TRIP.INVALID_DATES);
     }
@@ -30,9 +34,9 @@ const createTrip = async (req, res, next) => {
       title: title.trim(),
       destination: destination.trim(),
       description: description?.trim() || '',
-      startDate: startDate || null,
-      endDate: endDate || null,
-      budget: budget ?? 0,
+      startDate: normalizedStartDate,
+      endDate: normalizedEndDate,
+      budget: number(budget),
       currency: currency || 'EUR',
       owner: req.user._id,
       members: [{ user: req.user._id, role: 'owner' }],
