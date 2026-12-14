@@ -47,8 +47,8 @@ const tripSchema = new mongoose.Schema(
     },
     budget: {
       type: Number,
-      default: 0,
-      min: [0, ERROR_MESSAGES.TRIP.INVALID_BUDGET],
+      required: true,
+      min: [1, ERROR_MESSAGES.TRIP.INVALID_BUDGET],
     },
     currency: {
       type: String,
