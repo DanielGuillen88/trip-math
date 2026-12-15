@@ -1,8 +1,7 @@
 import { useState, useEffect, useRef } from 'react';
 import { X, Compass, MapPin, Calendar, Wallet, FileText, AlertCircle } from 'lucide-react';
 import { apiRequest } from '../../services/api.js';
-import { getTodayLocal, toDateInput } from '../../utils/date.js';
-import { isValidDateRange, normalizeDateRange, isValidBudget, ERROR_MESSAGES } from '@trip-math/com';
+import { getTodayLocal, toDateInput, isValidDateRange, normalizeDateRange, isValidBudget, ERROR_MESSAGES } from '@trip-math/com';
 
 const getInitialForm = (trip = null) => {
   const today = getTodayLocal();
@@ -36,9 +35,11 @@ export const CreateTripModal = ({
   onTripUpdated,
   tripToEdit = null,
 }) => {
+  const [initialData, setInitialData] = useState(() => getInitialForm(tripToEdit));
   const [formData, setFormData] = useState(() => getInitialForm(tripToEdit));
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  const [confirmStep, setConfirmStep] = useState(null);
 
   const dialogRef = useRef(null);
   const isEditing = Boolean(tripToEdit);
@@ -48,84 +49,113 @@ export const CreateTripModal = ({
     if (!dialog) return;
 
     if (isOpen && !dialog.open) {
-      setFormData(getInitialForm(tripToEdit));
+      const freshForm = getInitialForm(tripToEdit);
+      setInitialData(freshForm);
+      setFormData(freshForm);
       setError('');
+      setConfirmStep(null);
       dialog.showModal();
     } else if (!isOpen && dialog.open) {
       dialog.close();
     }
   }, [isOpen, tripToEdit]);
 
-    const handleChange = (e) => {
-        const { name, value } = e.target;
-        const today = getTodayLocal();
+  const hasUnsavedChanges =
+    formData.title !== initialData.title ||
+    formData.destination !== initialData.destination ||
+    formData.description !== initialData.description ||
+    formData.startDate !== initialData.startDate ||
+    formData.endDate !== initialData.endDate ||
+    String(formData.budget) !== String(initialData.budget) ||
+    formData.currency !== initialData.currency;
 
-        setFormData((prev) => {
-            const updated = { ...prev, [name]: value };
+  const handleRequestClose = () => {
+    if (submitting) return;
+    if (hasUnsavedChanges) {
+      setConfirmStep('discard');
+      return;
+    }
+    onClose();
+  };
 
-            // Si el usuario borra la fecha de salida, igualamos con la de vuelta (o hoy)
-            if (name === 'startDate' && !value) {
-            updated.startDate = updated.endDate || today;
-            }
+  const handleConfirmDiscard = () => {
+    setConfirmStep(null);
+    onClose();
+  };
 
-            // Si el usuario borra la fecha de vuelta, igualamos con la de salida (o hoy)
-            if (name === 'endDate' && !value) {
-            updated.endDate = updated.startDate || today;
-            }
+  const handleChange = (e) => {
+    const { name, value } = e.target;
+    const today = getTodayLocal();
 
-            // Si adelanta la fecha de salida por encima de la de vuelta, arrastramos la de vuelta
-            if (name === 'startDate' && value && updated.endDate && value > updated.endDate) {
-            updated.endDate = value;
-            }
+    if (confirmStep) setConfirmStep(null);
 
-            // Bloquea decimales y signos negativos en el presupuesto mientras escribe
-            if (name === 'budget' && value !== '' && !/^\d+$/.test(value)) {
-                return;
-            }
+    setFormData((prev) => {
+      if (name === 'budget' && value !== '' && !/^\d+$/.test(value)) {
+        return prev;
+      }
 
-            return updated;
-        });
-    };
+      const updated = { ...prev, [name]: value };
 
-  const handleSubmit = async (e) => {
-    e.preventDefault();
-    setError('');
+      if (name === 'startDate' && !value) {
+        updated.startDate = updated.endDate || today;
+      }
+      if (name === 'endDate' && !value) {
+        updated.endDate = updated.startDate || today;
+      }
+      if (name === 'startDate' && value && updated.endDate && value > updated.endDate) {
+        updated.endDate = value;
+      }
 
+      return updated;
+    });
+  };
+
+  const validateForm = () => {
     if (!formData.title.trim()) {
-        setError(ERROR_MESSAGES.TRIP.TITLE_REQUIRED);
-        return;
+      setError(ERROR_MESSAGES.TRIP.TITLE_REQUIRED);
+      return false;
     }
     if (!formData.destination.trim()) {
-        setError(ERROR_MESSAGES.TRIP.DESTINATION_REQUIRED);
-        return;
+      setError(ERROR_MESSAGES.TRIP.DESTINATION_REQUIRED);
+      return false;
     }
-
     if (!isValidBudget(formData.budget)) {
-        setError(ERROR_MESSAGES.TRIP.INVALID_BUDGET);
-        return;
+      setError(ERROR_MESSAGES.TRIP.INVALID_BUDGET);
+      return false;
     }
 
     const { startDate, endDate } = normalizeDateRange(
-        formData.startDate,
-        formData.endDate,
-        getTodayLocal()
+      formData.startDate,
+      formData.endDate,
+      getTodayLocal()
     );
 
     if (!isValidDateRange(startDate, endDate)) {
-        setError(ERROR_MESSAGES.TRIP.INVALID_DATES);
-        return;
+      setError(ERROR_MESSAGES.TRIP.INVALID_DATES);
+      return false;
     }
 
+    return true;
+  };
+
+  const executeSubmit = async () => {
     setSubmitting(true);
+    setError('');
     try {
+      const { startDate, endDate } = normalizeDateRange(
+        formData.startDate,
+        formData.endDate,
+        getTodayLocal()
+      );
+
       const payload = {
         title: formData.title.trim(),
         destination: formData.destination.trim(),
         description: formData.description.trim(),
         budget: Number(formData.budget),
         currency: formData.currency,
-        ...(formData.startDate && { startDate: formData.startDate }),
-        ...(formData.endDate && { endDate: formData.endDate }),
+        startDate,
+        endDate,
       };
 
       if (isEditing) {
@@ -142,16 +172,41 @@ export const CreateTripModal = ({
         onTripCreated?.(createdTrip);
       }
 
+      setConfirmStep(null);
       onClose();
     } catch (err) {
+      setConfirmStep(null);
       setError(err.message);
     } finally {
       setSubmitting(false);
     }
   };
 
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    setError('');
+
+    if (!validateForm()) return;
+
+    if (isEditing) {
+      setConfirmStep('save');
+      return;
+    }
+
+    await executeSubmit();
+  };
+
+  const handleDialogCancel = (e) => {
+    e.preventDefault();
+    handleRequestClose();
+  };
+
   return (
-    <dialog ref={dialogRef} className="modal modal-bottom sm:modal-middle" onClose={onClose}>
+    <dialog
+      ref={dialogRef}
+      className="modal modal-bottom sm:modal-middle"
+      onCancel={handleDialogCancel}
+    >
       <div className="modal-box max-w-lg">
         <div className="flex items-center justify-between mb-4">
           <h3 className="font-bold text-xl flex items-center gap-2">
@@ -160,7 +215,7 @@ export const CreateTripModal = ({
           </h3>
           <button
             type="button"
-            onClick={onClose}
+            onClick={handleRequestClose}
             disabled={submitting}
             className="btn btn-sm btn-circle btn-ghost"
             aria-label="Cerrar modal"
@@ -170,7 +225,7 @@ export const CreateTripModal = ({
         </div>
 
         {error && (
-          <div role="alert" className="alert alert-error text-lg py-2 mb-4">
+          <div role="alert" className="alert alert-error text-sm py-2 mb-4">
             <AlertCircle className="w-4 h-4 shrink-0" />
             <span>{error}</span>
           </div>
@@ -307,30 +362,83 @@ export const CreateTripModal = ({
             </div>
           </label>
 
-          <div className="modal-action pt-2">
-            <button
-              type="button"
-              onClick={onClose}
-              disabled={submitting}
-              className="btn btn-ghost"
-            >
-              Cancelar
-            </button>
-            <button type="submit" disabled={submitting} className="btn btn-primary">
-              {submitting ? (
-                <span className="loading loading-spinner loading-sm" />
-              ) : isEditing ? (
-                'Guardar cambios'
-              ) : (
-                'Crear viaje'
-              )}
-            </button>
-          </div>
+          {/* Barra inferior: botones normales o confirmación en la misma línea */}
+          {confirmStep === 'discard' ? (
+            <div className="pt-4 mt-2 border-t border-warning/30 flex items-center justify-between gap-2">
+              <span className="text-sm font-medium text-warning">
+                ¿Salir sin guardar los cambios?
+              </span>
+              <div className="flex items-center gap-2 shrink-0">
+                <button
+                  type="button"
+                  onClick={() => setConfirmStep(null)}
+                  className="btn btn-sm btn-ghost"
+                >
+                  Seguir editando
+                </button>
+                <button
+                  type="button"
+                  onClick={handleConfirmDiscard}
+                  className="btn btn-sm btn-warning"
+                >
+                  Salir sin guardar
+                </button>
+              </div>
+            </div>
+          ) : confirmStep === 'save' ? (
+            <div className="pt-4 mt-2 border-t border-warning/30 flex items-center justify-between gap-2">
+              <span className="text-sm font-medium text-warning">
+                ¿Guardar estos cambios?
+              </span>
+              <div className="flex items-center gap-2 shrink-0">
+                <button
+                  type="button"
+                  onClick={() => setConfirmStep(null)}
+                  disabled={submitting}
+                  className="btn btn-sm btn-ghost"
+                >
+                  No
+                </button>
+                <button
+                  type="button"
+                  onClick={executeSubmit}
+                  disabled={submitting}
+                  className="btn btn-sm btn-warning"
+                >
+                  {submitting ? (
+                    <span className="loading loading-spinner loading-xs" />
+                  ) : (
+                    'Sí, guardar'
+                  )}
+                </button>
+              </div>
+            </div>
+          ) : (
+            <div className="modal-action pt-2">
+              <button
+                type="button"
+                onClick={handleRequestClose}
+                disabled={submitting}
+                className="btn btn-ghost"
+              >
+                Cancelar
+              </button>
+              <button type="submit" disabled={submitting} className="btn btn-primary">
+                {submitting ? (
+                  <span className="loading loading-spinner loading-sm" />
+                ) : isEditing ? (
+                  'Guardar cambios'
+                ) : (
+                  'Crear viaje'
+                )}
+              </button>
+            </div>
+          )}
         </form>
       </div>
 
       <form method="dialog" className="modal-backdrop">
-        <button type="button" onClick={onClose} disabled={submitting}>
+        <button type="button" onClick={handleRequestClose} disabled={submitting}>
           cerrar
         </button>
       </form>
