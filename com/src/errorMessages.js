@@ -13,7 +13,8 @@ export const ERROR_MESSAGES = {
     USER_NOT_FOUND: '⁉️ No existe ningún usuario registrado con esos datos 🥲',    
     INVALID_CREDENTIALS: '❌ Credenciales inválidas 😵',
 
-    NOT_AUTHORIZED: '⛔️ No autorizado, token ausente o no válido 😵',
+    NOT_AUTHORIZED: '⛔️ No autorizado, se requiere autenticación ❌',
+    NOT_AUTHORIZED_TOKEN: '⛔️ Token inválido o caducado 💥',
   },
   TRIP: {
     MISSING_FIELDS: '🙏🏻 Por favor, completa todos los campos obligatorios del viaje 🫶🏻',

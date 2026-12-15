@@ -1,6 +1,7 @@
 {
-  "name": "trip-math-monorepo",
+  "name": "trip-math",
   "private": true,
+  "type": "module",
   "workspaces": [
     "com",
     "api",
