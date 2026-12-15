@@ -1,48 +1,79 @@
 import { ERROR_MESSAGES } from '@trip-math/com';
 
-// 1. Middleware para rutas inexistentes (404)
-// Se ejecuta si la petición no coincidió con ninguna de nuestras rutas definidas (/api/auth, /api/trips, etc.)
+// Middleware para rutas inexistentes
 export const notFound = (req, res, next) => {
-  const error = new Error(`${ERROR_MESSAGES.COMMON.ROUTE_NOT_FOUND} - ${req.originalUrl}`);
   res.status(404);
-  next(error); // Al pasar un argumento a next(error), Express salta directo al manejador de errores de abajo
+
+  next(
+    new Error(
+      `${ERROR_MESSAGES.COMMON.ROUTE_NOT_FOUND} - ${req.originalUrl}`
+    )
+  );
 };
 
-// 2. Manejador global de errores (siempre lleva 4 parámetros: err, req, res, next)
+// Middleware global de errores
 export const errorHandler = (err, req, res, next) => {
-  // Si el controlador no fijó un código de error específico (sigue en 200), asumimos error interno 500
-  let statusCode = res.statusCode === 200 ? 500 : res.statusCode;
-  let message = err.message || ERROR_MESSAGES.COMMON.INTERNAL_SERVER_ERROR;
+  // Evitar enviar una respuesta si ya se enviaron las cabeceras
+  if (res.headersSent) {
+    return next(err);
+  }
 
-  // Caso A: Alguien pasa un ID con formato inválido para MongoDB (CastError)
+  // Obtener el código HTTP del error
+  const errorStatus = err.statusCode ?? err.status;
+
+  let statusCode =
+    errorStatus >= 400 && errorStatus <= 599
+      ? errorStatus
+      : res.statusCode >= 400 && res.statusCode <= 599
+        ? res.statusCode
+        : 500;
+
+  let message =
+    err.message || ERROR_MESSAGES.COMMON.INTERNAL_SERVER_ERROR;
+
+  // 1. Identificador de MongoDB inválido
   if (err.name === 'CastError' && err.kind === 'ObjectId') {
-    statusCode = 404;
+    statusCode = 400;
     message = ERROR_MESSAGES.COMMON.INVALID_ID;
   }
 
-  // Caso B: Violación de campo único en MongoDB (código 11000: email o teléfono duplicado)
+  // 2. Campo único duplicado en MongoDB
   if (err.code === 11000) {
-    statusCode = 400;
+    statusCode = 409;
+
     const duplicatedField = Object.keys(err.keyValue || {})[0];
+
     message =
       duplicatedField === 'phone'
         ? ERROR_MESSAGES.AUTH.PHONE_ALREADY_EXISTS
         : duplicatedField === 'email'
-        ? ERROR_MESSAGES.AUTH.EMAIL_ALREADY_EXISTS
-        : ERROR_MESSAGES.AUTH.DUPLICATE_RECORD;
+          ? ERROR_MESSAGES.AUTH.EMAIL_ALREADY_EXISTS
+          : ERROR_MESSAGES.AUTH.DUPLICATE_RECORD;
   }
 
-  // Caso C: Fallo de validación del esquema de Mongoose (ej. contraseña corta o teléfono inválido)
+  // 3. Error de validación de Mongoose
   if (err.name === 'ValidationError') {
     statusCode = 400;
+
     message = Object.values(err.errors)
       .map((val) => val.message)
       .join(', ');
   }
 
+  const isProduction = process.env.NODE_ENV === 'production';
+
+  // 4. Proteger información sensible en producción
+  if (statusCode >= 500) {
+    console.error(err);
+
+    if (isProduction) {
+      message = ERROR_MESSAGES.COMMON.INTERNAL_SERVER_ERROR;
+    }
+  }
+
+  // 5. Enviar respuesta al cliente
   res.status(statusCode).json({
     message,
-    // Mostramos la traza técnica del error solo en desarrollo, nunca en producción
-    stack: process.env.NODE_ENV === 'production' ? null : err.stack,
+    ...(!isProduction && { stack: err.stack }),
   });
 };
