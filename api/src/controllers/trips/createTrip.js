@@ -36,7 +36,7 @@ const createTrip = async (req, res, next) => {
       description: description?.trim() || '',
       startDate: normalizedStartDate,
       endDate: normalizedEndDate,
-      budget: number(budget),
+      budget: Number(budget),
       currency: currency || 'EUR',
       owner: req.user._id,
       members: [{ user: req.user._id, role: 'owner' }],
