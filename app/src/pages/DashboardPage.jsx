@@ -32,9 +32,31 @@ export const DashboardPage = () => {
     }
   };
 
-  useEffect(() => {
-    fetchData();
-  }, []);
+useEffect(() => {
+  let isMounted = true;
+
+  const initDashboard = async () => {
+    try {
+      const [tripsData, invData] = await Promise.all([
+        apiRequest('/trips'),
+        apiRequest('/invitations/me'),
+      ]);
+      if (isMounted) {
+        setTrips(tripsData);
+        setInvitations(invData);
+      }
+    } catch (error) {
+      console.error('Error cargando dashboard:', error.message);
+    } finally {
+      if (isMounted) setLoading(false);
+    }
+  };
+
+  initDashboard();
+  return () => {
+    isMounted = false;
+  };
+}, []);
 
   const handleRespondInvitation = async (invitationId, action) => {
     try {
