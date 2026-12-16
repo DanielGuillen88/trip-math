@@ -338,16 +338,17 @@ useEffect(() => {
                           </div>
                         </div>
                       ) : (
-                        <div className="flex items-center justify-between mt-4 pt-3 border-t border-base-200 text-sm">
-                          <span className="flex items-center gap-1 text-base-content/70">
-                            <Users className="w-4 h-4" />
-                            {trip.members?.length || 1}{' '}
-                            {(trip.members?.length || 1) === 1 ? 'miembro' : 'miembros'}
-                          </span>
-                          <span className="font-semibold text-primary">
-                            {trip.budget} {trip.currency}
-                          </span>
-                        </div>
+                      <div className="flex items-center justify-between mt-4 pt-3 border-t border-base-200 text-sm">
+                        <span className="flex items-center gap-1 text-base-content/70">
+                          <Users className="w-4 h-4" />
+                          {trip.members?.length || 1}{' '}
+                          {(trip.members?.length || 1) === 1 ? 'miembro' : 'miembros'}
+                        </span>
+                        <span className="font-semibold text-primary">
+                          {trip.budget} {trip.currency}{' '}
+                          <span className="text-xs font-normal text-base-content/60">/ pers.</span>
+                        </span>
+                      </div>
                       )}
                     </div>
                   </Link>

@@ -308,7 +308,7 @@ export const CreateTripModal = ({
           <div className="grid grid-cols-3 gap-3">
             <label className="form-control col-span-2">
               <div className="label">
-                <span className="label-text font-medium">Presupuesto estimado</span>
+                <span className="label-text font-medium">Presupuesto por persona</span>
               </div>
               <div className="input input-bordered flex items-center gap-2">
                 <Wallet className="w-4 h-4 text-base-content/50" />
@@ -317,7 +317,7 @@ export const CreateTripModal = ({
                   name="budget"
                   min="1"
                   step="1"
-                  placeholder="Ej. 500"
+                  placeholder="Ej. 300"
                   className="grow"
                   value={formData.budget}
                   onChange={handleChange}
@@ -325,17 +325,15 @@ export const CreateTripModal = ({
                 />
               </div>
             </label>
-
-            <label className="form-control col-span-1">
+            <label className="form-control text-center col-span-1">
               <div className="label">
                 <span className="label-text font-medium">Moneda</span>
               </div>
               <select
                 name="currency"
                 className="select select-bordered w-full"
-                value={formData.currency}
-                onChange={handleChange}
-                disabled={submitting}
+                value="EUR"
+                disabled
               >
                 <option value="EUR">EUR (€)</option>
                 <option value="USD">USD ($)</option>
