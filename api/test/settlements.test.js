@@ -91,7 +91,7 @@ describe('Trip Math API - Balances y Liquidaciones (/api/settlements)', () => {
         tripId,
         title: 'Apartamento',
         amount: 90,
-        category: 'accommodation',
+        category: 'Alojamiento',
         expenseType: 'shared',
         splitType: 'equal',
       });
@@ -104,7 +104,7 @@ describe('Trip Math API - Balances y Liquidaciones (/api/settlements)', () => {
         tripId,
         title: 'Transporte',
         amount: 30,
-        category: 'transport',
+        category: 'Transporte',
         expenseType: 'shared',
         splitType: 'equal',
       });
@@ -117,7 +117,7 @@ describe('Trip Math API - Balances y Liquidaciones (/api/settlements)', () => {
         tripId,
         title: 'Compras personales',
         amount: 50,
-        category: 'shopping',
+        category: 'Compras',
         expenseType: 'personal',
       });
   });

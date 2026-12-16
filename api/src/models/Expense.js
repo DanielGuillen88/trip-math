@@ -43,7 +43,7 @@ const expenseSchema = new mongoose.Schema(
     category: {
       type: String,
       enum: EXPENSE_CATEGORIES,
-      default: 'other',
+      default: 'Otros',
     },
     expenseType: {
       type: String,

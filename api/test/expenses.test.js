@@ -99,7 +99,7 @@ describe('Trip Math API - Gestión de Gastos (/api/expenses)', () => {
         tripId,
         title: 'Gasto Intruso',
         amount: 50,
-        category: 'food',
+        category: 'Comida',
       });
 
     expect(res.status).to.equal(403);
@@ -114,7 +114,7 @@ describe('Trip Math API - Gestión de Gastos (/api/expenses)', () => {
         tripId,
         title: 'Café gratis',
         amount: 0,
-        category: 'food',
+        category: 'Comida',
       });
 
     expect(resAmount.status).to.equal(400);
@@ -142,7 +142,7 @@ describe('Trip Math API - Gestión de Gastos (/api/expenses)', () => {
         tripId,
         title: 'Cena bienvenida',
         amount: 100,
-        category: 'food',
+        category: 'Comida',
         expenseType: 'shared',
         splitType: 'equal',
       });
@@ -165,7 +165,7 @@ describe('Trip Math API - Gestión de Gastos (/api/expenses)', () => {
         tripId,
         title: 'Entradas museo',
         amount: 60,
-        category: 'activities',
+        category: 'Actividades',
         expenseType: 'shared',
         splitType: 'exact',
         splits: [
@@ -186,7 +186,7 @@ describe('Trip Math API - Gestión de Gastos (/api/expenses)', () => {
         tripId,
         title: 'Entradas museo',
         amount: 60,
-        category: 'activities',
+        category: 'Actividades',
         expenseType: 'shared',
         splitType: 'exact',
         splits: [
@@ -208,7 +208,7 @@ describe('Trip Math API - Gestión de Gastos (/api/expenses)', () => {
         tripId,
         title: 'Souvenir personal de Bob',
         amount: 18.5,
-        category: 'shopping',
+        category: 'Compras',
         expenseType: 'personal',
       });
 

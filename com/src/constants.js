@@ -1,4 +1,4 @@
-export const EXPENSE_CATEGORIES = [ 'transport', 'accommodation', 'food', 'activities', 'shopping', 'other' ];
+export const EXPENSE_CATEGORIES = [ 'Transporte', 'Alojamiento', 'Actividades', 'Compras', 'Comida', 'Otros' ];
 
 export const EXPENSE_TYPES = ['personal', 'shared'];
 

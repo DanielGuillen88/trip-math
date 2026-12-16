@@ -6,6 +6,7 @@ import { apiRequest } from '../services/api.js';
 import { useAuth } from '../context/AuthContext.jsx';
 import { Navbar } from '../components/layout/Navbar.jsx';
 import { CreateTripModal } from '../components/trips/CreateTripModal.jsx';
+import { AddExpenseModal } from '../components/expenses/AddExpenseModal.jsx';
 
 export const TripDetailPage = () => {
   const { id } = useParams();
@@ -25,6 +26,7 @@ export const TripDetailPage = () => {
 
   // Edición del viaje desde el detalle
   const [isEditTripOpen, setIsEditTripOpen] = useState(false);
+  const [isAddExpenseOpen, setIsAddExpenseOpen] = useState(false);
 
   // Confirmación inline para borrar gastos o liquidaciones: { type: 'expense' | 'settlement', itemId: string }
   const [inlineDelete, setInlineDelete] = useState(null);
@@ -51,18 +53,17 @@ const userId = user?._id;
 
 const loadTripData = useCallback(async () => {
   try {
-    const [tripRes, expensesRes, balancesRes, settlementsRes] = await Promise.all([
+    const [tripRes, expensesRes, balancesAndSettlementsRes] = await Promise.all([
       apiRequest(`/trips/${id}`),
       apiRequest(`/expenses/trip/${id}`),
-      apiRequest(`/expenses/trip/${id}/balances`),
       apiRequest(`/settlements/trip/${id}`),
     ]);
 
     setPageError('');
     setTrip(tripRes);
     setExpenses(expensesRes);
-    setBalanceData(balancesRes);
-    setSettlements(settlementsRes);
+    setBalanceData(balancesAndSettlementsRes);
+    setSettlements(balancesAndSettlementsRes?.settlementHistory || []);
 
     const ownerId = tripRes.owner?._id || tripRes.owner;
     if (ownerId === userId) {
@@ -105,15 +106,17 @@ useEffect(() => {
 
   // Gastos filtrados por pestaña interna
   const filteredExpenses = expenses.filter((exp) => {
-    if (expenseFilter === 'shared') return exp.type === 'shared';
-    if (expenseFilter === 'personal') return exp.type === 'personal';
+    if (expenseFilter === 'shared') return exp.expenseType === 'shared';
+    if (expenseFilter === 'personal') return exp.expenseType === 'personal';
     return true;
   });
 
   // Totales de gasto compartido para barra de presupuesto
-  const totalSharedSpent = expenses
-    .filter((exp) => exp.type === 'shared')
-    .reduce((acc, exp) => acc + Number(exp.amount || 0), 0);
+  const totalSharedSpent =
+    balanceData?.totalSharedSpent ??
+    expenses
+      .filter((exp) => exp.expenseType === 'shared')
+      .reduce((acc, exp) => acc + Number(exp.amount || 0), 0);
 
   const budgetPercent = trip?.budget
     ? Math.min(Math.round((totalSharedSpent / trip.budget) * 100), 100)
@@ -305,13 +308,12 @@ useEffect(() => {
                   <p className="text-sm text-base-content/70 pt-1">{trip.description}</p>
                 )}
               </div>
-
+              {/*Botón de añadir gasto en cabecera del viaje*/}
               <div className="shrink-0">
                 <button
                   type="button"
-                  onClick={() => setActiveTab('expenses')}
+                  onClick={() => setIsAddExpenseOpen(true)}
                   className="btn btn-primary btn-sm sm:btn-md gap-2"
-                  title="Próximo paso: modal AddExpenseModal"
                 >
                   <Plus className="w-4 h-4" />
                   Añadir gasto
@@ -439,7 +441,7 @@ useEffect(() => {
                         <div className="space-y-1 min-w-0">
                           <div className="flex items-center gap-2 flex-wrap">
                             <h3 className="font-bold truncate">{expense.title}</h3>
-                            {expense.type === 'personal' ? (
+                            {expense.expenseType === 'personal' ? (
                               <span className="badge badge-ghost badge-sm gap-1">
                                 <Lock className="w-3 h-3" /> Personal
                               </span>
@@ -522,11 +524,11 @@ useEffect(() => {
             <div className="card bg-base-100 shadow-sm">
               <div className="card-body p-5 space-y-3">
                 <h2 className="font-bold text-lg">Saldo por miembro</h2>
-                {!balanceData?.balances?.length ? (
+                {!balanceData?.memberBalances?.length ? (
                   <p className="text-sm text-base-content/70">Sin datos de balance aún.</p>
                 ) : (
                   <div className="divide-y divide-base-200">
-                    {balanceData.balances.map((item) => {
+                    {balanceData.memberBalances.map((item) => {
                       const net = Number(item.netBalance ?? item.balance ?? 0);
                       const memberName = item.user?.name || item.name || 'Miembro';
                       const memberId = item.user?._id || item.userId || memberName;
@@ -557,13 +559,13 @@ useEffect(() => {
             <div className="card bg-base-100 shadow-sm">
               <div className="card-body p-5 space-y-3">
                 <h2 className="font-bold text-lg">Cómo saldar cuentas</h2>
-                {!balanceData?.simplifiedDebts?.length ? (
+                {!balanceData?.suggestedSettlements?.length ? (
                   <div className="p-4 rounded-xl bg-success/10 text-success text-sm font-medium">
                     ¡Todas las cuentas están al día! Nadie debe nada.
                   </div>
                 ) : (
                   <div className="space-y-2.5">
-                    {balanceData.simplifiedDebts.map((debt, idx) => (
+                    {balanceData.suggestedSettlements.map((debt, idx) => (
                       <div
                         key={idx}
                         className="p-3 rounded-xl bg-base-200/70 flex items-center justify-between gap-3"
@@ -915,6 +917,18 @@ useEffect(() => {
         onClose={() => setIsEditTripOpen(false)}
         onTripUpdated={(updated) => setTrip(updated)}
         tripToEdit={trip}
+      />
+      {/* Al final de TripDetailPage, debajo de <CreateTripModal />: */}
+      <AddExpenseModal
+        isOpen={isAddExpenseOpen}
+        onClose={() => setIsAddExpenseOpen(false)}
+        tripId={id}
+        members={membersList}
+        currency={currency}
+        onExpenseSaved={async () => {
+          setActiveTab('expenses');
+          await loadTripData();
+        }}
       />
     </div>
   );

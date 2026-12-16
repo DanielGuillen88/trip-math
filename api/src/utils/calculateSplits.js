@@ -1,6 +1,5 @@
 import {
   EXPENSE_TYPES,
-  SPLIT_TYPES,
   ERROR_MESSAGES,
 } from '@trip-math/com';
 
