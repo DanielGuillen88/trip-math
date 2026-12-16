@@ -1,6 +1,25 @@
 import { useEffect, useState, useCallback } from 'react';
 import { Link, useParams, useNavigate } from 'react-router-dom';
-import { ArrowLeft, MapPin, Calendar, Wallet, Receipt, Scale, Handshake, Users, Plus, Trash2, UserPlus, Phone, ArrowRight, Lock, Globe, AlertCircle, CheckCircle2, Pencil } from 'lucide-react';
+import {
+  ArrowLeft,
+  MapPin,
+  Calendar,
+  Wallet,
+  Receipt,
+  Scale,
+  Handshake,
+  Users,
+  Plus,
+  Trash2,
+  UserPlus,
+  Phone,
+  ArrowRight,
+  Lock,
+  Globe,
+  AlertCircle,
+  CheckCircle2,
+  Pencil,
+} from 'lucide-react';
 import { isValidPhone, ERROR_MESSAGES } from '@trip-math/com';
 import { apiRequest } from '../services/api.js';
 import { useAuth } from '../context/AuthContext.jsx';
@@ -24,9 +43,11 @@ export const TripDetailPage = () => {
   const [activeTab, setActiveTab] = useState('expenses'); // 'expenses' | 'balances' | 'settlements' | 'members'
   const [expenseFilter, setExpenseFilter] = useState('all'); // 'all' | 'shared' | 'personal'
 
-  // Edición del viaje desde el detalle
+  // Modales de edición de viaje y creación/edición de gastos
   const [isEditTripOpen, setIsEditTripOpen] = useState(false);
   const [isAddExpenseOpen, setIsAddExpenseOpen] = useState(false);
+  const [expenseToEdit, setExpenseToEdit] = useState(null);
+  const [inlineEditExpenseId, setInlineEditExpenseId] = useState(null);
 
   // Confirmación inline para borrar gastos o liquidaciones: { type: 'expense' | 'settlement', itemId: string }
   const [inlineDelete, setInlineDelete] = useState(null);
@@ -49,44 +70,44 @@ export const TripDetailPage = () => {
   const [settlementError, setSettlementError] = useState('');
   const [savingSettlement, setSavingSettlement] = useState(false);
 
-const userId = user?._id;
+  const userId = user?._id;
 
-const loadTripData = useCallback(async () => {
-  try {
-    const [tripRes, expensesRes, balancesAndSettlementsRes] = await Promise.all([
-      apiRequest(`/trips/${id}`),
-      apiRequest(`/expenses/trip/${id}`),
-      apiRequest(`/settlements/trip/${id}`),
-    ]);
+  const loadTripData = useCallback(async () => {
+    try {
+      const [tripRes, expensesRes, balancesAndSettlementsRes] = await Promise.all([
+        apiRequest(`/trips/${id}`),
+        apiRequest(`/expenses/trip/${id}`),
+        apiRequest(`/settlements/trip/${id}`),
+      ]);
 
-    setPageError('');
-    setTrip(tripRes);
-    setExpenses(expensesRes);
-    setBalanceData(balancesAndSettlementsRes);
-    setSettlements(balancesAndSettlementsRes?.settlementHistory || []);
+      setPageError('');
+      setTrip(tripRes);
+      setExpenses(expensesRes);
+      setBalanceData(balancesAndSettlementsRes);
+      setSettlements(balancesAndSettlementsRes?.settlementHistory || []);
 
-    const ownerId = tripRes.owner?._id || tripRes.owner;
-    if (ownerId === userId) {
-      try {
-        const invRes = await apiRequest(`/invitations/trip/${id}`);
-        setInvitations(invRes);
-      } catch {
-        setInvitations([]);
+      const tripOwnerId = tripRes.owner?._id || tripRes.owner;
+      if (tripOwnerId === userId) {
+        try {
+          const invRes = await apiRequest(`/invitations/trip/${id}`);
+          setInvitations(invRes);
+        } catch {
+          setInvitations([]);
+        }
       }
+    } catch (err) {
+      setPageError(err.message);
+    } finally {
+      setLoading(false);
     }
-  } catch (err) {
-    setPageError(err.message);
-  } finally {
-    setLoading(false);
-  }
-}, [id, userId]);
+  }, [id, userId]);
 
-useEffect(() => {
-  const fetchInitial = async () => {
-    await loadTripData();
-  };
-  fetchInitial();
-}, [loadTripData]);
+  useEffect(() => {
+    const fetchInitial = async () => {
+      await loadTripData();
+    };
+    fetchInitial();
+  }, [loadTripData]);
 
   const ownerId = trip?.owner?._id || trip?.owner;
   const isOwner = Boolean(trip && ownerId === user?._id);
@@ -111,16 +132,63 @@ useEffect(() => {
     return true;
   });
 
-  // Totales de gasto compartido para barra de presupuesto
-  const totalSharedSpent =
-    balanceData?.totalSharedSpent ??
-    expenses
-      .filter((exp) => exp.expenseType === 'shared')
-      .reduce((acc, exp) => acc + Number(exp.amount || 0), 0);
+  // 1. Mis gastos personales en este viaje
+  const myPersonalSpent = expenses
+    .filter((exp) => {
+      const paidById = exp.paidBy?._id || exp.paidBy;
+      return exp.expenseType === 'personal' && paidById === user?._id;
+    })
+    .reduce((acc, exp) => acc + Number(exp.amount || 0), 0);
 
-  const budgetPercent = trip?.budget
-    ? Math.min(Math.round((totalSharedSpent / trip.budget) * 100), 100)
-    : 0;
+  // 2. Mi cuota correspondiente en los gastos compartidos (según splits)
+  const mySharedShare = expenses
+    .filter((exp) => exp.expenseType === 'shared')
+    .reduce((acc, exp) => {
+      const mySplit = (exp.splits || []).find(
+        (s) => (s.user?._id || s.user) === user?._id
+      );
+      return acc + Number(mySplit?.amount || 0);
+    }, 0);
+
+  // 3. Mi gasto total real del viaje (Personales + Mi parte de compartidos)
+  const myTotalTripCost = Number((myPersonalSpent + mySharedShare).toFixed(2));
+
+  // 4. Porcentaje respecto al presupuesto por persona del viaje
+  const tripBudgetPerPerson = Number(trip?.budget || 0);
+  const rawBudgetPercent =
+    tripBudgetPerPerson > 0
+      ? Math.round((myTotalTripCost / tripBudgetPerPerson) * 100)
+      : 0;
+  const budgetBarPercent = Math.min(rawBudgetPercent, 100);
+  const isOverBudget =
+    tripBudgetPerPerson > 0 && myTotalTripCost > tripBudgetPerPerson;
+
+  const remainingBudget = Math.max(
+    0,
+    Number((tripBudgetPerPerson - myTotalTripCost).toFixed(2))
+  );
+  const availableBudgetPercent = Math.max(0, 100 - rawBudgetPercent);
+
+  const personalPctOfTotal =
+    myTotalTripCost > 0 ? Math.round((myPersonalSpent / myTotalTripCost) * 100) : 0;
+  const sharedPctOfTotal =
+    myTotalTripCost > 0 ? 100 - personalPctOfTotal : 0;
+
+  // Desglose por categoría según el filtro activo ('all' | 'shared' | 'personal')
+  const categoryTotalsMap = filteredExpenses.reduce((acc, exp) => {
+    const cat = exp.category || 'Otros';
+    acc[cat] = (acc[cat] || 0) + Number(exp.amount || 0);
+    return acc;
+  }, {});
+
+  const categoryBreakdown = Object.entries(categoryTotalsMap)
+    .map(([category, total]) => ({ category, total }))
+    .sort((a, b) => b.total - a.total);
+
+  const filteredTotalAmount = categoryBreakdown.reduce(
+    (acc, item) => acc + item.total,
+    0
+  );
 
   // Eliminar gasto o liquidación con confirmación inline
   const handleConfirmDeleteItem = async () => {
@@ -308,11 +376,14 @@ useEffect(() => {
                   <p className="text-sm text-base-content/70 pt-1">{trip.description}</p>
                 )}
               </div>
-              {/*Botón de añadir gasto en cabecera del viaje*/}
+
               <div className="shrink-0">
                 <button
                   type="button"
-                  onClick={() => setIsAddExpenseOpen(true)}
+                  onClick={() => {
+                    setExpenseToEdit(null);
+                    setIsAddExpenseOpen(true);
+                  }}
                   className="btn btn-primary btn-sm sm:btn-md gap-2"
                 >
                   <Plus className="w-4 h-4" />
@@ -321,25 +392,97 @@ useEffect(() => {
               </div>
             </div>
 
-            {/* Barra de presupuesto compartido */}
-            <div className="pt-3 border-t border-base-200 space-y-1.5">
-              <div className="flex items-center justify-between text-xs sm:text-sm">
-                <span className="flex items-center gap-1.5 text-base-content/70">
-                  <Wallet className="w-4 h-4 text-primary" />
-                  Gasto compartido: <strong className="text-base-content">{formatMoney(totalSharedSpent)}</strong>
+            {/* Cálculo de gasto individual frente al presupuesto fijado por persona */}
+            {tripBudgetPerPerson > 0 && (
+              <div className="pt-3 border-t border-base-200 space-y-2.5">
+                <span className="flex items-center gap-1.5 font-medium text-base-content">
+                  <Wallet className="w-4 h-4 text-primary shrink-0" />
+                    Cálculo de mis gastos (personal y compartido) del presupuesto fijado:
                 </span>
-                <span className="text-base-content/70">
-                  Presupuesto: <strong className="text-primary">{formatMoney(trip.budget)}</strong> ({budgetPercent}%)
-                </span>
+                <div className="space-y-1.5">
+                  <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-base-content/70">
+                    {/* Izquierda: Mis gastos / Gastos excedidos */}
+                    <span className="flex items-center gap-1.5">
+                      <span
+                        className={`inline-block w-2.5 h-2.5 rounded-full ${
+                          isOverBudget
+                            ? 'bg-error'
+                            : budgetBarPercent >= 80
+                            ? 'bg-warning'
+                            : 'bg-success'
+                        }`}
+                      />
+                      {isOverBudget ? 'Gastos excedidos:' : 'Mis gastos:'}{' '}
+                      <strong className={isOverBudget ? 'text-error' : ''}>
+                        {formatMoney(myTotalTripCost)}
+                      </strong>{' '}
+                      ({rawBudgetPercent}%)
+                    </span>
+
+                    {/* Derecha: Disponible / Nada disponible */}
+                    <span className="flex items-center gap-1.5">
+                      <span
+                        className={`inline-block w-2.5 h-2.5 rounded-full ${
+                          isOverBudget ? 'bg-error' : 'bg-emerald-700'
+                        }`}
+                      />
+                      {isOverBudget ? 'Nada disponible:' : 'Disponible:'}{' '}
+                      <strong className={isOverBudget ? 'text-error' : ''}>
+                        {formatMoney(remainingBudget)}
+                      </strong>{' '}
+                      ({availableBudgetPercent}%)
+                    </span>
+                  </div>
+
+                  {/* Barra de progreso respecto al presupuesto fijado */}
+                  <progress
+                    className={`progress w-full h-2.5 ${
+                      isOverBudget
+                        ? 'progress-error'
+                        : budgetBarPercent >= 80
+                        ? 'progress-warning'
+                        : 'progress-success'
+                    }`}
+                    value={myTotalTripCost}
+                    max={tripBudgetPerPerson}
+                  />
+                </div>
+
+
+                {/* Desglose % entre gasto personal y parte compartida */}
+                <div className="space-y-1 pt-0.5">
+                  <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-base-content/70">
+                    <span className="flex items-center gap-1.5">
+                      <span className="inline-block w-2.5 h-2.5 rounded-full bg-secondary" />
+                      Gasto personal: <strong>{personalPctOfTotal}%</strong> ({formatMoney(myPersonalSpent)})
+                    </span>
+                    <span className="flex items-center gap-1.5">
+                      <span className="inline-block w-2.5 h-2.5 rounded-full bg-primary" />
+                      Mi parte compartida: <strong>{sharedPctOfTotal}%</strong> ({formatMoney(mySharedShare)})
+                    </span>
+                  </div>
+
+                  {/* Barra segmentada % Personal vs % Compartido */}
+                  <div className="w-full h-2 rounded-full bg-base-200 overflow-hidden flex">
+                    {myTotalTripCost > 0 && (
+                      <>
+                        <div
+                          className="bg-secondary h-full transition-all"
+                          style={{ width: `${personalPctOfTotal}%` }}
+                          title={`Personal: ${personalPctOfTotal}%`}
+                        />
+                        <div
+                          className="bg-primary h-full transition-all"
+                          style={{ width: `${sharedPctOfTotal}%` }}
+                          title={`Compartido: ${sharedPctOfTotal}%`}
+                        />
+                      </>
+                    )}
+                  </div>
+                </div>
               </div>
-              <progress
-                className={`progress w-full ${
-                  totalSharedSpent > trip.budget ? 'progress-error' : 'progress-primary'
-                }`}
-                value={totalSharedSpent}
-                max={trip.budget || 1}
-              />
-            </div>
+            )}
+
           </div>
         </section>
 
@@ -418,6 +561,62 @@ useEffect(() => {
               </div>
             </div>
 
+            {/* Resumen económico individual y desglose por categorías */}
+            <div className="grid gap-4 md:grid-cols-3">
+              {/* Tarjeta de desglose visual por categorías */}
+              <div className="card bg-base-100 shadow-sm md:col-span-2">
+                <div className="card-body p-4 space-y-2.5">
+                  <div className="flex items-center justify-between">
+                    <h3 className="text-xs font-semibold uppercase tracking-wider text-base-content/60">
+                      Desglose por categoría (
+                      {expenseFilter === 'shared'
+                        ? 'Compartidos'
+                        : expenseFilter === 'personal'
+                        ? 'Personales'
+                        : 'Todos'}
+                      )
+                    </h3>
+                    <span className="text-xs text-base-content/60">
+                      {categoryBreakdown.length}{' '}
+                      {categoryBreakdown.length === 1 ? 'categoría' : 'categorías'}
+                    </span>
+                  </div>
+
+                  {categoryBreakdown.length === 0 ? (
+                    <p className="text-xs text-base-content/60 py-3">
+                      Añade algún gasto para ver el reparto por categorías.
+                    </p>
+                  ) : (
+                    <div className="space-y-2">
+                      {categoryBreakdown.map(({ category, total }) => {
+                        const pct =
+                          filteredTotalAmount > 0
+                            ? Math.round((total / filteredTotalAmount) * 100)
+                            : 0;
+
+                        return (
+                          <div key={category} className="space-y-1">
+                            <div className="flex items-center justify-between text-xs">
+                              <span className="font-medium">{category}</span>
+                              <span className="text-base-content/80">
+                                <strong>{formatMoney(total)}</strong>{' '}
+                                <span className="text-base-content/50">({pct}%)</span>
+                              </span>
+                            </div>
+                            <progress
+                              className="progress progress-primary w-full h-2"
+                              value={total}
+                              max={filteredTotalAmount || 1}
+                            />
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
+              </div>
+            </div>
+
             {filteredExpenses.length === 0 ? (
               <div className="card bg-base-100 shadow-sm p-8 text-center text-base-content/70">
                 No hay gastos registrados en esta categoría todavía.
@@ -426,15 +625,20 @@ useEffect(() => {
               <div className="space-y-2.5">
                 {filteredExpenses.map((expense) => {
                   const paidById = expense.paidBy?._id || expense.paidBy;
-                  const canDelete = paidById === user?._id || isOwner;
-                  const isConfirming =
+                  const canModify = paidById === user?._id || isOwner;
+                  const isConfirmingDelete =
                     inlineDelete?.type === 'expense' && inlineDelete?.itemId === expense._id;
+                  const isConfirmingEdit = inlineEditExpenseId === expense._id;
 
                   return (
                     <div
                       key={expense._id}
                       className={`card bg-base-100 shadow-sm border transition-all ${
-                        isConfirming ? 'border-error/60' : 'border-transparent'
+                        isConfirmingDelete
+                          ? 'border-error/60'
+                          : isConfirmingEdit
+                          ? 'border-warning/60'
+                          : 'border-transparent'
                       }`}
                     >
                       <div className="card-body p-4 flex-row items-center justify-between gap-4">
@@ -451,7 +655,7 @@ useEffect(() => {
                               </span>
                             )}
                             {expense.category && (
-                              <span className="badge badge-neutral badge-outline badge-xs">
+                              <span className="badge badge-success badge-outline badge-xs">
                                 {expense.category}
                               </span>
                             )}
@@ -459,30 +663,73 @@ useEffect(() => {
                           <p className="text-xs text-base-content/70">
                             Pagado por <strong>{expense.paidBy?.name || 'Miembro'}</strong> ·{' '}
                             {formatDate(expense.date || expense.createdAt)}
+                            {expense.notes ? ` · ${expense.notes}` : ''}
                           </p>
                         </div>
 
-                        <div className="flex items-center gap-3 shrink-0">
-                          <span className="font-bold text-base sm:text-lg text-primary">
+                        <div className="flex items-center gap-2 shrink-0">
+                          <span className="font-bold text-base sm:text-lg text-primary mr-1">
                             {formatMoney(expense.amount)}
                           </span>
 
-                          {canDelete && !isConfirming && (
-                            <button
-                              type="button"
-                              onClick={() =>
-                                setInlineDelete({ type: 'expense', itemId: expense._id })
-                              }
-                              className="btn btn-ghost btn-xs btn-square text-base-content/60 hover:text-error"
-                              title="Eliminar gasto"
-                            >
-                              <Trash2 className="w-4 h-4" />
-                            </button>
+                          {canModify && !isConfirmingDelete && !isConfirmingEdit && (
+                            <>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setInlineDelete(null);
+                                  setInlineEditExpenseId(expense._id);
+                                }}
+                                className="btn btn-ghost btn-xs btn-square text-base-content/60 hover:text-warning"
+                                title="Editar gasto"
+                              >
+                                <Pencil className="w-4 h-4" />
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setInlineEditExpenseId(null);
+                                  setInlineDelete({ type: 'expense', itemId: expense._id });
+                                }}
+                                className="btn btn-ghost btn-xs btn-square text-base-content/60 hover:text-error"
+                                title="Eliminar gasto"
+                              >
+                                <Trash2 className="w-4 h-4" />
+                              </button>
+                            </>
                           )}
                         </div>
                       </div>
 
-                      {isConfirming && (
+                      {/* Confirmación inline para editar */}
+                      {isConfirmingEdit && (
+                        <div className="px-4 py-2.5 bg-warning/10 border-t border-warning/20 flex items-center justify-between text-xs text-warning">
+                          <span className="font-semibold">¿Editar este gasto?</span>
+                          <div className="flex gap-1.5">
+                            <button
+                              type="button"
+                              onClick={() => setInlineEditExpenseId(null)}
+                              className="btn btn-ghost btn-xs text-base-content"
+                            >
+                              No
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setInlineEditExpenseId(null);
+                                setExpenseToEdit(expense);
+                                setIsAddExpenseOpen(true);
+                              }}
+                              className="btn btn-warning btn-xs"
+                            >
+                              Sí, editar
+                            </button>
+                          </div>
+                        </div>
+                      )}
+
+                      {/* Confirmación inline para eliminar */}
+                      {isConfirmingDelete && (
                         <div className="px-4 py-2.5 bg-error/10 border-t border-error/20 flex items-center justify-between text-xs text-error">
                           <span className="font-semibold">¿Eliminar este gasto?</span>
                           <div className="flex gap-1.5">
@@ -716,39 +963,48 @@ useEffect(() => {
               </div>
             ) : (
               <div className="space-y-2.5">
-                {settlements.map((item) => {
+                {settlements.map((settlement) => {
+                  const fromId = settlement.from?._id || settlement.from;
+                  const toId = settlement.to?._id || settlement.to;
+                  const canDelete =
+                    isOwner || fromId === user?._id || toId === user?._id;
                   const isConfirming =
-                    inlineDelete?.type === 'settlement' && inlineDelete?.itemId === item._id;
+                    inlineDelete?.type === 'settlement' &&
+                    inlineDelete?.itemId === settlement._id;
 
                   return (
                     <div
-                      key={item._id}
-                      className={`card bg-base-100 shadow-sm border ${
+                      key={settlement._id}
+                      className={`card bg-base-100 shadow-sm border transition-all ${
                         isConfirming ? 'border-error/60' : 'border-transparent'
                       }`}
                     >
                       <div className="card-body p-4 flex-row items-center justify-between gap-4">
-                        <div>
-                          <p className="text-sm flex items-center gap-1.5 flex-wrap">
-                            <strong>{item.from?.name || 'Miembro'}</strong>
-                            <span className="text-base-content/60">pagó a</span>
-                            <strong>{item.to?.name || 'Miembro'}</strong>
-                          </p>
-                          <p className="text-xs text-base-content/60">
-                            {formatDate(item.date || item.createdAt)}
-                            {item.note ? ` · ${item.note}` : ''}
+                        <div className="space-y-1 min-w-0">
+                          <div className="flex items-center gap-2 text-sm flex-wrap">
+                            <strong>{settlement.from?.name || 'Miembro'}</strong>
+                            <ArrowRight className="w-3.5 h-3.5 text-primary" />
+                            <strong>{settlement.to?.name || 'Miembro'}</strong>
+                          </div>
+                          <p className="text-xs text-base-content/70">
+                            {formatDate(settlement.date || settlement.createdAt)}
+                            {settlement.note ? ` · ${settlement.note}` : ''}
                           </p>
                         </div>
 
-                        <div className="flex items-center gap-3">
+                        <div className="flex items-center gap-3 shrink-0">
                           <span className="font-bold text-success">
-                            {formatMoney(item.amount)}
+                            {formatMoney(settlement.amount)}
                           </span>
-                          {!isConfirming && (
+
+                          {canDelete && !isConfirming && (
                             <button
                               type="button"
                               onClick={() =>
-                                setInlineDelete({ type: 'settlement', itemId: item._id })
+                                setInlineDelete({
+                                  type: 'settlement',
+                                  itemId: settlement._id,
+                                })
                               }
                               className="btn btn-ghost btn-xs btn-square text-base-content/60 hover:text-error"
                               title="Eliminar liquidación"
@@ -761,7 +1017,9 @@ useEffect(() => {
 
                       {isConfirming && (
                         <div className="px-4 py-2.5 bg-error/10 border-t border-error/20 flex items-center justify-between text-xs text-error">
-                          <span className="font-semibold">¿Eliminar esta liquidación?</span>
+                          <span className="font-semibold">
+                            ¿Eliminar esta liquidación?
+                          </span>
                           <div className="flex gap-1.5">
                             <button
                               type="button"
@@ -794,33 +1052,85 @@ useEffect(() => {
           </section>
         )}
 
-        {/* PESTAÑA 4: MIEMBROS E INVITACIONES */}
+        {/* PESTAÑA 4: MIEMBROS */}
         {activeTab === 'members' && (
-          <section className="grid gap-6 md:grid-cols-2">
-            {/* Lista de miembros */}
+          <section className="space-y-6">
+            {isOwner && (
+              <form
+                onSubmit={handleSendInvite}
+                className="card bg-base-100 shadow-sm p-5 space-y-3"
+              >
+                <h2 className="font-bold text-base flex items-center gap-2">
+                  <UserPlus className="w-4 h-4 text-primary" />
+                  Invitar compañero por teléfono
+                </h2>
+
+                {inviteError && (
+                  <div className="alert alert-error text-xs py-2">
+                    <AlertCircle className="w-4 h-4" />
+                    <span>{inviteError}</span>
+                  </div>
+                )}
+
+                {inviteSuccess && (
+                  <div className="alert alert-success text-xs py-2">
+                    <CheckCircle2 className="w-4 h-4" />
+                    <span>{inviteSuccess}</span>
+                  </div>
+                )}
+
+                <div className="flex flex-col sm:flex-row gap-2">
+                  <div className="input input-bordered input-sm flex items-center gap-2 grow">
+                    <Phone className="w-4 h-4 text-base-content/50" />
+                    <input
+                      type="tel"
+                      placeholder="+34600112233"
+                      className="grow"
+                      value={invitePhone}
+                      onChange={(e) => setInvitePhone(e.target.value)}
+                      disabled={inviting}
+                    />
+                  </div>
+                  <button
+                    type="submit"
+                    disabled={inviting}
+                    className="btn btn-primary btn-sm"
+                  >
+                    {inviting ? (
+                      <span className="loading loading-spinner loading-xs" />
+                    ) : (
+                      'Enviar invitación'
+                    )}
+                  </button>
+                </div>
+              </form>
+            )}
+
             <div className="card bg-base-100 shadow-sm">
               <div className="card-body p-5 space-y-3">
-                <h2 className="font-bold text-lg">Participantes ({membersList.length})</h2>
+                <h2 className="font-bold text-base">Participantes activos</h2>
                 <div className="divide-y divide-base-200">
-                  {membersList.map((m) => {
-                    const memberUser = m.user || m;
-                    const memberRole = m.role || (memberUser._id === ownerId ? 'owner' : 'member');
-
+                  {membersList.map((member) => {
+                    const u = member.user || member;
+                    const isTripOwner = u._id === ownerId;
                     return (
-                      <div key={memberUser._id} className="py-3 flex items-center justify-between">
+                      <div
+                        key={u._id}
+                        className="py-3 flex items-center justify-between gap-2"
+                      >
                         <div>
-                          <p className="font-medium">{memberUser.name}</p>
-                          <p className="text-xs text-base-content/60">
-                            {memberUser.phone || memberUser.email}
+                          <p className="font-medium">
+                            {u.name} {u._id === user?._id ? '(Tú)' : ''}
                           </p>
+                          {u.phone && (
+                            <p className="text-xs text-base-content/60">{u.phone}</p>
+                          )}
                         </div>
-                        <span
-                          className={`badge badge-sm ${
-                            memberRole === 'owner' ? 'badge-primary' : 'badge-ghost'
-                          }`}
-                        >
-                          {memberRole === 'owner' ? 'Organizador' : 'Miembro'}
-                        </span>
+                        {isTripOwner && (
+                          <span className="badge badge-primary badge-sm">
+                            Organizador
+                          </span>
+                        )}
                       </div>
                     );
                   })}
@@ -828,83 +1138,37 @@ useEffect(() => {
               </div>
             </div>
 
-            {/* Invitar por teléfono (solo owner) */}
-            {isOwner && (
+            {isOwner && invitations.length > 0 && (
               <div className="card bg-base-100 shadow-sm">
-                <div className="card-body p-5 space-y-4">
-                  <h2 className="font-bold text-lg flex items-center gap-2">
-                    <UserPlus className="w-5 h-5 text-primary" />
-                    Invitar al viaje
-                  </h2>
-
-                  {inviteError && (
-                    <div className="alert alert-error text-xs py-2">
-                      <AlertCircle className="w-4 h-4 shrink-0" />
-                      <span>{inviteError}</span>
-                    </div>
-                  )}
-
-                  {inviteSuccess && (
-                    <div className="alert alert-success text-xs py-2">
-                      <CheckCircle2 className="w-4 h-4 shrink-0" />
-                      <span>{inviteSuccess}</span>
-                    </div>
-                  )}
-
-                  <form onSubmit={handleSendInvite} className="flex gap-2">
-                    <div className="input input-bordered input-sm flex items-center gap-2 grow">
-                      <Phone className="w-3.5 h-3.5 text-base-content/50" />
-                      <span className="text-xs font-semibold text-base-content/60 border-r border-base-300 pr-1.5">
-                        +34
-                      </span>
-                      <input
-                        type="tel"
-                        placeholder="612 34 56 78"
-                        className="grow"
-                        value={invitePhone}
-                        onChange={(e) => setInvitePhone(e.target.value)}
-                        disabled={inviting}
-                      />
-                    </div>
-                    <button type="submit" disabled={inviting} className="btn btn-primary btn-sm">
-                      {inviting ? (
-                        <span className="loading loading-spinner loading-xs" />
-                      ) : (
-                        'Invitar'
-                      )}
-                    </button>
-                  </form>
-
-                  {invitations.length > 0 && (
-                    <div className="pt-2 border-t border-base-200 space-y-2">
-                      <h3 className="text-xs font-semibold uppercase text-base-content/60">
-                        Invitaciones enviadas
-                      </h3>
-                      {invitations.map((inv) => (
-                        <div
-                          key={inv._id}
-                          className="flex items-center justify-between text-xs py-1.5"
-                        >
-                          <span>{inv.invitedUser?.name || inv.phone}</span>
-                          <span
-                            className={`badge badge-xs ${
-                              inv.status === 'accepted'
-                                ? 'badge-success'
-                                : inv.status === 'rejected'
-                                ? 'badge-error'
-                                : 'badge-warning'
-                            }`}
-                          >
-                            {inv.status === 'accepted'
-                              ? 'Aceptada'
+                <div className="card-body p-5 space-y-3">
+                  <h2 className="font-bold text-base">Invitaciones enviadas</h2>
+                  <div className="divide-y divide-base-200">
+                    {invitations.map((inv) => (
+                      <div
+                        key={inv._id}
+                        className="py-2.5 flex items-center justify-between text-sm"
+                      >
+                        <span>
+                          {inv.invitedUser?.name || inv.phone || 'Invitado'}
+                        </span>
+                        <span
+                          className={`badge badge-sm ${
+                            inv.status === 'accepted'
+                              ? 'badge-success'
                               : inv.status === 'rejected'
-                              ? 'Rechazada'
-                              : 'Pendiente'}
-                          </span>
-                        </div>
-                      ))}
-                    </div>
-                  )}
+                              ? 'badge-error'
+                              : 'badge-warning'
+                          }`}
+                        >
+                          {inv.status === 'accepted'
+                            ? 'Aceptada'
+                            : inv.status === 'rejected'
+                            ? 'Rechazada'
+                            : 'Pendiente'}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
                 </div>
               </div>
             )}
@@ -912,19 +1176,27 @@ useEffect(() => {
         )}
       </main>
 
+      {/* Modal edición de viaje */}
       <CreateTripModal
         isOpen={isEditTripOpen}
         onClose={() => setIsEditTripOpen(false)}
-        onTripUpdated={(updated) => setTrip(updated)}
         tripToEdit={trip}
+        onTripSaved={async () => {
+          await loadTripData();
+        }}
       />
-      {/* Al final de TripDetailPage, debajo de <CreateTripModal />: */}
+
+      {/* Modal creación / edición de gasto */}
       <AddExpenseModal
         isOpen={isAddExpenseOpen}
-        onClose={() => setIsAddExpenseOpen(false)}
+        onClose={() => {
+          setIsAddExpenseOpen(false);
+          setExpenseToEdit(null);
+        }}
         tripId={id}
         members={membersList}
         currency={currency}
+        expenseToEdit={expenseToEdit}
         onExpenseSaved={async () => {
           setActiveTab('expenses');
           await loadTripData();

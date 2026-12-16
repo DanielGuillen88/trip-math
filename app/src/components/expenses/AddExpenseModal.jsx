@@ -1,28 +1,56 @@
 import { useState, useEffect, useRef } from 'react';
-import { X, Receipt, Wallet, Calendar, Tag, Globe, Lock, Users, AlertCircle, Check, FileText } from 'lucide-react';
-import { getTodayLocal, EXPENSE_CATEGORIES, ERROR_MESSAGES } from '@trip-math/com';
+import { X, Receipt, Wallet, Calendar, Tag, Globe, Lock, Users, AlertCircle, Check, FileText, Pencil } from 'lucide-react';
+import { getTodayLocal, toDateInput, EXPENSE_CATEGORIES, ERROR_MESSAGES } from '@trip-math/com';
 import { apiRequest } from '../../services/api.js';
 import { useAuth } from '../../context/AuthContext.jsx';
 
-const buildInitialForm = (members, currentUserId) => {
+const buildInitialForm = (members, currentUserId, expenseToEdit = null) => {
   const memberIds = members.map((m) => (m.user || m)._id);
   const initialExact = {};
   memberIds.forEach((id) => {
     initialExact[id] = '';
   });
 
-  const defaultCategory = EXPENSE_CATEGORIES.includes('Comida')
-    ? 'Comida'
-    : EXPENSE_CATEGORIES[0] || 'Otros';
+  if (expenseToEdit) {
+    const existingSplits = expenseToEdit.splits || [];
+    existingSplits.forEach((s) => {
+      const uid = s.user?._id || s.user;
+      if (uid) {
+        initialExact[uid] = String(s.amount ?? '');
+      }
+    });
+
+    const splitUserIds = existingSplits
+      .map((s) => s.user?._id || s.user)
+      .filter(Boolean);
+
+    return {
+      title: expenseToEdit.title || '',
+      amount: String(expenseToEdit.amount ?? ''),
+      category: expenseToEdit.category || 'Otros',
+      date: expenseToEdit.date ? toDateInput(expenseToEdit.date) : getTodayLocal(),
+      expenseType: expenseToEdit.expenseType || 'personal',
+      paidBy:
+        expenseToEdit.paidBy?._id ||
+        expenseToEdit.paidBy ||
+        currentUserId ||
+        memberIds[0] ||
+        '',
+      splitType: expenseToEdit.splitType || 'equal',
+      selectedMembers: splitUserIds.length > 0 ? splitUserIds : memberIds,
+      exactAmounts: initialExact,
+      notes: expenseToEdit.notes || '',
+    };
+  }
 
   return {
     title: '',
     amount: '',
-    category: defaultCategory,
+    category: 'Otros',
     date: getTodayLocal(),
-    expenseType: 'personal', // 'shared' | 'personal'
+    expenseType: 'personal',
     paidBy: currentUserId || memberIds[0] || '',
-    splitType: 'equal', // 'equal' | 'exact'
+    splitType: 'equal',
     selectedMembers: memberIds,
     exactAmounts: initialExact,
     notes: '',
@@ -36,17 +64,19 @@ export const AddExpenseModal = ({
   members = [],
   currency = 'EUR',
   onExpenseSaved,
+  expenseToEdit = null,
 }) => {
   const { user } = useAuth();
   const dialogRef = useRef(null);
+  const isEditing = Boolean(expenseToEdit);
 
   const normalizedMembers = members.map((m) => m.user || m);
 
   const [initialData, setInitialData] = useState(() =>
-    buildInitialForm(normalizedMembers, user?._id)
+    buildInitialForm(normalizedMembers, user?._id, expenseToEdit)
   );
   const [formData, setFormData] = useState(() =>
-    buildInitialForm(normalizedMembers, user?._id)
+    buildInitialForm(normalizedMembers, user?._id, expenseToEdit)
   );
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
@@ -59,7 +89,8 @@ export const AddExpenseModal = ({
     if (isOpen && !dialog.open) {
       const fresh = buildInitialForm(
         members.map((m) => m.user || m),
-        user?._id
+        user?._id,
+        expenseToEdit
       );
       setInitialData(fresh);
       setFormData(fresh);
@@ -69,7 +100,7 @@ export const AddExpenseModal = ({
     } else if (!isOpen && dialog.open) {
       dialog.close();
     }
-  }, [isOpen, members, user?._id]);
+  }, [isOpen, members, user?._id, expenseToEdit]);
 
   const hasUnsavedChanges =
     formData.title !== initialData.title ||
@@ -77,7 +108,11 @@ export const AddExpenseModal = ({
     formData.category !== initialData.category ||
     formData.date !== initialData.date ||
     formData.expenseType !== initialData.expenseType ||
-    formData.notes !== initialData.notes;
+    formData.paidBy !== initialData.paidBy ||
+    formData.splitType !== initialData.splitType ||
+    formData.notes !== initialData.notes ||
+    JSON.stringify(formData.selectedMembers) !== JSON.stringify(initialData.selectedMembers) ||
+    JSON.stringify(formData.exactAmounts) !== JSON.stringify(initialData.exactAmounts);
 
   const handleRequestClose = () => {
     if (submitting) return;
@@ -201,11 +236,14 @@ export const AddExpenseModal = ({
 
     setSubmitting(true);
     try {
-      const createdExpense = await apiRequest('/expenses', {
-        method: 'POST',
+      const endpoint = isEditing ? `/expenses/${expenseToEdit._id}` : '/expenses';
+      const method = isEditing ? 'PUT' : 'POST';
+
+      const savedExpense = await apiRequest(endpoint, {
+        method,
         body: payload,
       });
-      onExpenseSaved?.(createdExpense);
+      onExpenseSaved?.(savedExpense);
       onClose();
     } catch (err) {
       setError(err.message);
@@ -223,8 +261,17 @@ export const AddExpenseModal = ({
       <div className="modal-box max-w-lg">
         <div className="flex items-center justify-between mb-4">
           <h3 className="font-bold text-xl flex items-center gap-2">
-            <Receipt className="w-5 h-5 text-primary" />
-            Nuevo Gasto
+            {isEditing ? (
+              <>
+                <Pencil className="w-5 h-5 text-warning" />
+                Editar Gasto
+              </>
+            ) : (
+              <>
+                <Receipt className="w-5 h-5 text-primary" />
+                Nuevo Gasto
+              </>
+            )}
           </h3>
           <button
             type="button"
@@ -245,13 +292,14 @@ export const AddExpenseModal = ({
         )}
 
         <form onSubmit={handleSubmit} noValidate className="space-y-3.5">
-          {/* Selector de tipo: Compartido vs Personal */}
+          {/* Selector de tipo: Personal vs Compartido */}
           <div className="grid grid-cols-2 gap-2 p-1 bg-base-200 rounded-xl">
             <button
               type="button"
-              onClick={() =>
-                setFormData((prev) => ({ ...prev, expenseType: 'personal' }))
-              }
+              onClick={() => {
+                if (confirmDiscard) setConfirmDiscard(false);
+                setFormData((prev) => ({ ...prev, expenseType: 'personal' }));
+              }}
               disabled={submitting}
               className={`btn btn-sm border-0 gap-1.5 ${
                 formData.expenseType === 'personal'
@@ -264,9 +312,10 @@ export const AddExpenseModal = ({
             </button>
             <button
               type="button"
-              onClick={() =>
-                setFormData((prev) => ({ ...prev, expenseType: 'shared' }))
-              }
+              onClick={() => {
+                if (confirmDiscard) setConfirmDiscard(false);
+                setFormData((prev) => ({ ...prev, expenseType: 'shared' }));
+              }}
               disabled={submitting}
               className={`btn btn-sm border-0 gap-1.5 ${
                 formData.expenseType === 'shared'
@@ -392,9 +441,10 @@ export const AddExpenseModal = ({
                   <div className="join">
                     <button
                       type="button"
-                      onClick={() =>
-                        setFormData((prev) => ({ ...prev, splitType: 'equal' }))
-                      }
+                      onClick={() => {
+                        if (confirmDiscard) setConfirmDiscard(false);
+                        setFormData((prev) => ({ ...prev, splitType: 'equal' }));
+                      }}
                       className={`btn btn-xs join-item ${
                         formData.splitType === 'equal' ? 'btn-primary' : 'btn-ghost'
                       }`}
@@ -403,9 +453,10 @@ export const AddExpenseModal = ({
                     </button>
                     <button
                       type="button"
-                      onClick={() =>
-                        setFormData((prev) => ({ ...prev, splitType: 'exact' }))
-                      }
+                      onClick={() => {
+                        if (confirmDiscard) setConfirmDiscard(false);
+                        setFormData((prev) => ({ ...prev, splitType: 'exact' }));
+                      }}
                       className={`btn btn-xs join-item ${
                         formData.splitType === 'exact' ? 'btn-primary' : 'btn-ghost'
                       }`}
@@ -528,7 +579,7 @@ export const AddExpenseModal = ({
           {confirmDiscard ? (
             <div className="pt-4 mt-2 border-t border-warning/30 flex items-center justify-between gap-2">
               <span className="text-sm font-medium text-warning">
-                ¿Descartar este gasto?
+                ¿Descartar los cambios?
               </span>
               <div className="flex items-center gap-2 shrink-0">
                 <button
@@ -557,9 +608,15 @@ export const AddExpenseModal = ({
               >
                 Cancelar
               </button>
-              <button type="submit" disabled={submitting} className="btn btn-primary">
+              <button
+                type="submit"
+                disabled={submitting}
+                className={`btn ${isEditing ? 'btn-warning' : 'btn-primary'}`}
+              >
                 {submitting ? (
                   <span className="loading loading-spinner loading-sm" />
+                ) : isEditing ? (
+                  'Guardar cambios'
                 ) : (
                   'Guardar gasto'
                 )}
