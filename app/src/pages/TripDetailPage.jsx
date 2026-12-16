@@ -19,8 +19,10 @@ import {
   AlertCircle,
   CheckCircle2,
   Pencil,
+  Search,
+  X,
 } from 'lucide-react';
-import { isValidPhone, ERROR_MESSAGES } from '@trip-math/com';
+import { isValidPhone, EXPENSE_CATEGORIES, ERROR_MESSAGES } from '@trip-math/com';
 import { apiRequest } from '../services/api.js';
 import { useAuth } from '../context/AuthContext.jsx';
 import { Navbar } from '../components/layout/Navbar.jsx';
@@ -42,6 +44,9 @@ export const TripDetailPage = () => {
   const [pageError, setPageError] = useState('');
   const [activeTab, setActiveTab] = useState('expenses'); // 'expenses' | 'balances' | 'settlements' | 'members'
   const [expenseFilter, setExpenseFilter] = useState('all'); // 'all' | 'shared' | 'personal'
+  const [searchQuery, setSearchQuery] = useState('');
+  const [categoryFilter, setCategoryFilter] = useState('all');
+
 
   // Modales de edición de viaje y creación/edición de gastos
   const [isEditTripOpen, setIsEditTripOpen] = useState(false);
@@ -125,12 +130,33 @@ export const TripDetailPage = () => {
     });
   };
 
+  const normalizeText = (text = '') =>
+  text
+    .toString()
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '');
+
   // Gastos filtrados por pestaña interna
   const filteredExpenses = expenses.filter((exp) => {
-    if (expenseFilter === 'shared') return exp.expenseType === 'shared';
-    if (expenseFilter === 'personal') return exp.expenseType === 'personal';
-    return true;
+    if (expenseFilter === 'shared' && exp.expenseType !== 'shared') return false;
+    if (expenseFilter === 'personal' && exp.expenseType !== 'personal') return false;
+    if (categoryFilter !== 'all' && (exp.category || 'Otros') !== categoryFilter) {
+      return false;
+    }
+
+    const query = normalizeText(searchQuery.trim());
+    if (!query) return true;
+
+    const titleMatch = normalizeText(exp.title).includes(query);
+    const notesMatch = normalizeText(exp.notes).includes(query);
+    const payerMatch = normalizeText(exp.paidBy?.name).includes(query);
+
+    return titleMatch || notesMatch || payerMatch;
   });
+
+  const hasActiveSearchOrCategory =
+    searchQuery.trim() !== '' || categoryFilter !== 'all';
 
   // 1. Mis gastos personales en este viaje
   const myPersonalSpent = expenses
@@ -487,7 +513,7 @@ export const TripDetailPage = () => {
         </section>
 
         {/* Navegación por pestañas */}
-        <div role="tablist" className="tabs tabs-boxed bg-base-100 p-1.5 shadow-sm overflow-x-auto">
+        <div role="tablist" className="tabs tabs-boxed bg-base-100 p-1.5 shadow-sm overflow-x-auto justify-start sm:justify-center">          
           <button
             role="tab"
             type="button"
@@ -529,8 +555,10 @@ export const TripDetailPage = () => {
         {/* PESTAÑA 1: GASTOS */}
         {activeTab === 'expenses' && (
           <section className="space-y-4">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="join">
+            {/* Barra de filtros por tipo, categoría y buscador */}
+            <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
+              {/* Filtro por tipo */}
+              <div className="join shrink-0">
                 <button
                   type="button"
                   onClick={() => setExpenseFilter('all')}
@@ -559,12 +587,49 @@ export const TripDetailPage = () => {
                   Personales
                 </button>
               </div>
-            </div>
 
+              {/* Buscador por concepto/notas/pagador + Filtro por categoría */}
+              <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 grow md:justify-end">
+                <label className="input input-bordered input-xs sm:input-sm bg-base-100 flex items-center gap-2 w-full sm:max-w-xs">
+                  <Search className="w-3.5 h-3.5 text-base-content/50 shrink-0" />
+                  <input
+                    type="text"
+                    placeholder="Buscar concepto, nota o pagador..."
+                    className="grow"
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                  />
+                  {searchQuery && (
+                    <button
+                      type="button"
+                      onClick={() => setSearchQuery('')}
+                      className="btn btn-ghost btn-xs btn-circle h-5 w-5 min-h-0"
+                      aria-label="Limpiar búsqueda"
+                    >
+                      <X className="w-3 h-3" />
+                    </button>
+                  )}
+                </label>
+
+                <select
+                  aria-label="Filtrar por categoría"
+                  className="select select-bordered select-xs sm:select-sm bg-base-100 w-full sm:w-44"
+                  value={categoryFilter}
+                  onChange={(e) => setCategoryFilter(e.target.value)}
+                >
+                  <option value="all">Todas las categorías</option>
+                  {EXPENSE_CATEGORIES.map((cat) => (
+                    <option key={cat} value={cat}>
+                      {cat}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </div>
             {/* Resumen económico individual y desglose por categorías */}
-            <div className="grid gap-4 md:grid-cols-3">
+            <div className="grid gap-4 bg-base-100 md:grid-cols-3">
               {/* Tarjeta de desglose visual por categorías */}
-              <div className="card bg-base-100 shadow-sm md:col-span-2">
+              <div className="card shadow-sm col-span-full">
                 <div className="card-body p-4 space-y-2.5">
                   <div className="flex items-center justify-between">
                     <h3 className="text-xs font-semibold uppercase tracking-wider text-base-content/60">
@@ -576,10 +641,10 @@ export const TripDetailPage = () => {
                         : 'Todos'}
                       )
                     </h3>
-                    <span className="text-xs text-base-content/60">
+                    {/* <span className="text-xs text-base-content/60">
                       {categoryBreakdown.length}{' '}
                       {categoryBreakdown.length === 1 ? 'categoría' : 'categorías'}
-                    </span>
+                    </span> */}
                   </div>
 
                   {categoryBreakdown.length === 0 ? (
@@ -618,8 +683,26 @@ export const TripDetailPage = () => {
             </div>
 
             {filteredExpenses.length === 0 ? (
-              <div className="card bg-base-100 shadow-sm p-8 text-center text-base-content/70">
-                No hay gastos registrados en esta categoría todavía.
+              <div className="card bg-base-100 shadow-sm p-8 text-center space-y-3">
+                <p className="text-base-content/70">
+                  {hasActiveSearchOrCategory
+                    ? 'No hay gastos que coincidan con tu búsqueda o categoría seleccionada.'
+                    : 'No hay gastos registrados en esta categoría todavía.'}
+                </p>
+                {hasActiveSearchOrCategory && (
+                  <div>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setSearchQuery('');
+                        setCategoryFilter('all');
+                      }}
+                      className="btn btn-ghost btn-xs text-primary"
+                    >
+                      Limpiar filtros de búsqueda
+                    </button>
+                  </div>
+                )}
               </div>
             ) : (
               <div className="space-y-2.5">
