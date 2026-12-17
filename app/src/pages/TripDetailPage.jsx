@@ -1,12 +1,12 @@
 import { useState } from 'react';
 import { Link, useParams, useNavigate } from 'react-router-dom';
-import { ArrowLeft, Receipt, Scale, Handshake, Users, AlertCircle, Pencil } from 'lucide-react';
+import { ArrowLeft, Receipt, Scale, Handshake, Users, AlertCircle, Pencil, PieChart } from 'lucide-react';
 import { apiRequest } from '../services/api.js';
 import { useAuth } from '../context/AuthContext.jsx';
 import { useTripDetail } from '../hooks/useTripDetail.js';
 import { Navbar } from '../components/layout/Navbar.jsx';
 import { AddExpenseModal } from '../components/expenses/AddExpenseModal.jsx';
-import { CreateTripModal, TripHeaderCard, TripExpensesTab, TripBalancesTab, TripSettlementsTab, TripMembersTab } from '../components/trips';
+import { CreateTripModal, TripHeaderCard, TripExpensesTab, TripBalancesTab, TripSettlementsTab, TripMembersTab, TripSummaryTab } from '../components/trips';
 
 export const TripDetailPage = () => {
   const { id } = useParams();
@@ -149,6 +149,15 @@ export const TripDetailPage = () => {
           <button
             role="tab"
             type="button"
+            onClick={() => setActiveTab('summary')}
+            className={`tab gap-2 whitespace-nowrap ${activeTab === 'summary' ? 'tab-active' : ''}`}
+          >
+            <PieChart className="w-4 h-4" />
+            Resumen
+          </button>
+          <button
+            role="tab"
+            type="button"
             onClick={() => setActiveTab('balances')}
             className={`tab gap-2 whitespace-nowrap ${activeTab === 'balances' ? 'tab-active' : ''}`}
           >
@@ -187,6 +196,14 @@ export const TripDetailPage = () => {
               setIsAddExpenseOpen(true);
             }}
             onDeleteExpense={handleDeleteExpense}
+          />
+        )}
+
+        {activeTab === 'summary' && (
+          <TripSummaryTab
+            expenses={expenses}
+            currentUserId={user?._id}
+            formatMoney={formatMoney}
           />
         )}
 

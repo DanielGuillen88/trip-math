@@ -126,24 +126,6 @@ export const TripExpensesTab = ({
   const hasActiveSearchOrCategory =
     searchQuery.trim() !== '' || categoryFilter !== 'all';
 
-  // Desglose por categorías basado en MI parte correspondiente
-  const categoryTotalsMap = filteredExpenses.reduce((acc, exp) => {
-    const cat = exp.category || 'Otros';
-    const myShare = getMyShareAmount(exp, currentUserId);
-    acc[cat] = (acc[cat] || 0) + myShare;
-    return acc;
-  }, {});
-
-  const categoryBreakdown = Object.entries(categoryTotalsMap)
-    .map(([category, total]) => ({ category, total }))
-    .filter(({ total }) => total > 0)
-    .sort((a, b) => b.total - a.total);
-
-  const filteredTotalAmount = categoryBreakdown.reduce(
-    (acc, item) => acc + item.total,
-    0
-  );
-
   // Agrupación de gastos por día (ordenados del más reciente al más antiguo)
   const groupedByDayMap = filteredExpenses.reduce((acc, exp) => {
     const key = getDateKey(exp.date || exp.createdAt) || 'sin-fecha';
@@ -273,55 +255,6 @@ export const TripExpensesTab = ({
               </option>
             ))}
           </select>
-        </div>
-      </div>
-
-      {/* Desglose visual por categorías (sobre mi gasto real) */}
-      <div className="card bg-base-100 shadow-sm">
-        <div className="card-body p-4 space-y-2.5">
-          <div className="flex items-center justify-between">
-            <h3 className="text-xs font-semibold uppercase tracking-wider text-base-content/60">
-              Mi desglose por categoría (
-              {expenseFilter === 'shared'
-                ? 'Compartidos'
-                : expenseFilter === 'personal'
-                ? 'Personales'
-                : 'Todos'}
-              )
-            </h3>
-          </div>
-
-          {categoryBreakdown.length === 0 ? (
-            <p className="text-xs text-base-content/60 py-3">
-              Añade algún gasto para ver tu reparto por categorías.
-            </p>
-          ) : (
-            <div className="space-y-2">
-              {categoryBreakdown.map(({ category, total }) => {
-                const pct =
-                  filteredTotalAmount > 0
-                    ? Math.round((total / filteredTotalAmount) * 100)
-                    : 0;
-
-                return (
-                  <div key={category} className="space-y-1">
-                    <div className="flex items-center justify-between text-xs">
-                      <span className="font-medium">{category}</span>
-                      <span className="text-base-content/80">
-                        <strong>{formatMoney(total)}</strong>{' '}
-                        <span className="text-base-content/50">({pct}%)</span>
-                      </span>
-                    </div>
-                    <progress
-                      className="progress progress-primary w-full h-2"
-                      value={total}
-                      max={filteredTotalAmount || 1}
-                    />
-                  </div>
-                );
-              })}
-            </div>
-          )}
         </div>
       </div>
 

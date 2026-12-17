@@ -41,8 +41,46 @@ export const useTripDetail = (tripId, userId) => {
   }, [tripId, userId]);
 
   useEffect(() => {
-    loadTripData();
-  }, [loadTripData]);
+    let isMounted = true;
+
+    const initTripDetail = async () => {
+      try {
+        const [tripRes, expensesRes, balancesAndSettlementsRes] = await Promise.all([
+          apiRequest(`/trips/${tripId}`),
+          apiRequest(`/expenses/trip/${tripId}`),
+          apiRequest(`/settlements/trip/${tripId}`),
+        ]);
+
+        if (!isMounted) return;
+
+        setPageError('');
+        setTrip(tripRes);
+        setExpenses(expensesRes);
+        setBalanceData(balancesAndSettlementsRes);
+        setSettlements(balancesAndSettlementsRes?.settlementHistory || []);
+
+        const tripOwnerId = tripRes.owner?._id || tripRes.owner;
+        if (tripOwnerId === userId) {
+          try {
+            const invRes = await apiRequest(`/invitations/trip/${tripId}`);
+            if (isMounted) setInvitations(invRes);
+          } catch {
+            if (isMounted) setInvitations([]);
+          }
+        }
+      } catch (err) {
+        if (isMounted) setPageError(err.message);
+      } finally {
+        if (isMounted) setLoading(false);
+      }
+    };
+
+    initTripDetail();
+
+    return () => {
+      isMounted = false;
+    };
+  }, [tripId, userId]);
 
   const ownerId = trip?.owner?._id || trip?.owner;
   const isOwner = Boolean(trip && ownerId === userId);
