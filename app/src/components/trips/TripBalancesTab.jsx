@@ -111,7 +111,7 @@ const calculateMyBalances = (expenses = [], settlements = [], userMap = {}, curr
         id: `set-${st._id}`,
         type: 'settlement',
         direction: 'i_paid',
-        title: st.note || 'Pago registrado',
+        title: st.notes || 'Pago registrado',
         date: st.date || st.createdAt,
         amount,
       });
@@ -122,8 +122,8 @@ const calculateMyBalances = (expenses = [], settlements = [], userMap = {}, curr
         id: `set-${st._id}`,
         type: 'settlement',
         direction: 'they_paid',
-        title: st.note || 'Pago recibido',
-        date: st.date || st.createdAt,
+        title:st.notes || st.notes || 'Pago recibido',
+        date: st.notes || st.date || st.createdAt,
         amount,
       });
     }
@@ -191,6 +191,19 @@ export const TripBalancesTab = ({
   const totalIOwe = iOweList.reduce((sum, item) => sum + item.total, 0);
   const totalOwesMe = owesMeList.reduce((sum, item) => sum + item.total, 0);
 
+  // Construye la nota detallada: "17/12/26 Taxi 50 EUR, 14/12/26 Cena 10 EUR"
+  const buildSettlementNotes = (entries) =>
+    entries
+      .filter((item) => item.type === 'expense')
+      .map((item) => {
+        const signedAmount =
+          item.direction === 'i_owe'
+            ? formatMoney(item.amount)
+            : `-${formatMoney(item.amount)}`;
+        return `${formatShortDate(item.date)} ${item.title} ${signedAmount}`;
+      })
+      .join(', ');
+
   return (
     <section className="space-y-6">
       {/* BLOQUE PRINCIPAL: LO QUE YO DEBO */}
@@ -256,7 +269,7 @@ export const TripBalancesTab = ({
                             from: { _id: currentUserId },
                             to: otherUser,
                             amount: total,
-                            note: `Liquidación total a ${otherUser.name}`,
+                            notes: buildSettlementNotes(items, formatMoney),
                           })
                         }
                         className="btn btn-primary btn-xs"
@@ -301,20 +314,20 @@ export const TripBalancesTab = ({
                               </span>
 
                               {isExpenseIOwe && (
-                                <button
-                                  type="button"
-                                  onClick={() =>
-                                    onQuickSettle({
-                                      from: { _id: currentUserId },
-                                      to: otherUser,
-                                      amount: item.amount,
-                                      note: item.title,
-                                    })
-                                  }
-                                  className="btn btn-outline btn-primary btn-xs"
-                                >
-                                  Saldar
-                                </button>
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  onQuickSettle({
+                                    from: { _id: currentUserId },
+                                    to: otherUser,
+                                    amount: item.amount,
+                                    notes: buildSettlementNotes([item], formatMoney),
+                                  })
+                                }
+                                className="btn btn-outline btn-primary btn-xs"
+                              >
+                                Saldar
+                              </button>
                               )}
                             </div>
                           </div>

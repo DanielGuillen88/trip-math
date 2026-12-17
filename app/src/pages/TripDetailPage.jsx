@@ -41,7 +41,8 @@ export const TripDetailPage = () => {
     from: '',
     to: '',
     amount: '',
-    note: '',
+    paymentMethod: 'bizum',
+    notes: '',
   });
 
   const handleDeleteExpense = async (expenseId) => {
@@ -58,7 +59,8 @@ export const TripDetailPage = () => {
       from: debt.from?._id || debt.from,
       to: debt.to?._id || debt.to,
       amount: Number(debt.amount).toFixed(2),
-      note: debt.note || 'Liquidación de saldo',
+      paymentMethod: 'bizum',
+      notes: debt.notes || 'Liquidación de saldo',
     });
     setShowSettlementForm(true);
     setActiveTab('settlements');

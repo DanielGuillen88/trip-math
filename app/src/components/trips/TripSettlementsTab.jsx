@@ -9,6 +9,7 @@ import {
   ArrowDownLeft,
   CheckCircle2,
 } from 'lucide-react';
+import { PAYMENT_METHODS } from '@trip-math/com';
 import { apiRequest } from '../../services/api.js';
 
 const formatShortDate = (isoDate) => {
@@ -130,11 +131,18 @@ export const TripSettlementsTab = ({
           from: formState.from,
           to: formState.to,
           amount: numericAmount,
-          note: formState.note.trim(),
+          paymentMethod: formState.paymentMethod || 'bizum',
+          notes: (formState.notes || '').trim(),
         },
       });
       setShowForm(false);
-      setFormState({ from: '', to: '', amount: '', note: '' });
+      setFormState({
+        from: '',
+        to: '',
+        amount: '',
+        paymentMethod: 'bizum',
+        notes: '',
+      });
       await onSettlementChanged();
     } catch (err) {
       setError(err.message);
@@ -208,13 +216,18 @@ export const TripSettlementsTab = ({
                       }`}
                     >
                       <div className="px-3 py-2 flex items-center justify-between gap-3 text-xs sm:text-sm">
-                        <div className="flex items-center gap-2 min-w-0">
+                        <div className="flex items-center gap-2 min-w-0 flex-wrap">
                           <Handshake className="w-3.5 h-3.5 text-success shrink-0" />
                           <span className="text-xs font-mono text-base-content/50 shrink-0">
                             {formatShortDate(st.date || st.createdAt)}
                           </span>
+                          {st.paymentMethod && (
+                            <span className="badge badge-outline badge-xs capitalize shrink-0">
+                              {st.paymentMethod}
+                            </span>
+                          )}
                           <span className="font-medium truncate">
-                            {st.note || 'Liquidación registrada'}
+                            {st.notes || st.note || 'Liquidación registrada'}
                           </span>
                         </div>
 
@@ -312,7 +325,7 @@ export const TripSettlementsTab = ({
             </div>
           )}
 
-          <div className="grid gap-3 sm:grid-cols-3">
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
             <select
               className="select select-bordered select-sm w-full"
               value={formState.from}
@@ -360,16 +373,31 @@ export const TripSettlementsTab = ({
                 setFormState((prev) => ({ ...prev, amount: e.target.value }))
               }
             />
+
+            <select
+              aria-label="Método de pago"
+              className="select select-bordered select-sm w-full capitalize"
+              value={formState.paymentMethod || 'bizum'}
+              onChange={(e) =>
+                setFormState((prev) => ({ ...prev, paymentMethod: e.target.value }))
+              }
+            >
+              {PAYMENT_METHODS.map((method) => (
+                <option key={method} value={method} className="capitalize">
+                  {method}
+                </option>
+              ))}
+            </select>
           </div>
 
           <div className="flex flex-col sm:flex-row gap-2 justify-between">
             <input
               type="text"
-              placeholder="Nota opcional (ej. Bizum cena)"
+              placeholder="Notas (ej. 17/12/26 Taxi 50 EUR, 14/12/26 Cena 10 EUR)"
               className="input input-bordered input-sm grow"
-              value={formState.note}
+              value={formState.notes || ''}
               onChange={(e) =>
-                setFormState((prev) => ({ ...prev, note: e.target.value }))
+                setFormState((prev) => ({ ...prev, notes: e.target.value }))
               }
             />
             <div className="flex gap-2 justify-end">

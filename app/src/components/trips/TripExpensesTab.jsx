@@ -451,7 +451,7 @@ export const TripExpensesTab = ({
                                       <span
                                         key={splitUserId || idx}
                                         className={`badge badge-xs py-2 ${
-                                          isMe ? 'badge-primary badge-soft font-semibold' : 'badge-ghost'
+                                          isMe ? 'badge-soft font-semibold' : 'badge-ghost'
                                         }`}
                                       >
                                         {splitUserName}: {formatMoney(split.amount)}
