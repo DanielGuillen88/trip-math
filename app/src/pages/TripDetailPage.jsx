@@ -58,7 +58,7 @@ export const TripDetailPage = () => {
       from: debt.from?._id || debt.from,
       to: debt.to?._id || debt.to,
       amount: Number(debt.amount).toFixed(2),
-      note: 'Liquidación de saldo',
+      note: debt.note || 'Liquidación de saldo',
     });
     setShowSettlementForm(true);
     setActiveTab('settlements');
@@ -181,7 +181,7 @@ export const TripDetailPage = () => {
             currentUserId={user?._id}
             isOwner={isOwner}
             formatMoney={formatMoney}
-            formatDate={formatDate}
+            // formatDate={formatDate}
             onEditExpense={(expense) => {
               setExpenseToEdit(expense);
               setIsAddExpenseOpen(true);
@@ -193,10 +193,14 @@ export const TripDetailPage = () => {
         {activeTab === 'balances' && (
           <TripBalancesTab
             balanceData={balanceData}
+            expenses={expenses}
+            settlements={settlements}
+            currentUserId={user?._id}
             formatMoney={formatMoney}
             onQuickSettle={handleQuickSettle}
           />
         )}
+
 
         {activeTab === 'settlements' && (
           <TripSettlementsTab

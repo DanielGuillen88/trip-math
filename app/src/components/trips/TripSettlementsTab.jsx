@@ -1,6 +1,75 @@
-import { useState } from 'react';
-import { Plus, AlertCircle, ArrowRight, Trash2 } from 'lucide-react';
+import { useState, useMemo } from 'react';
+import {
+  Plus,
+  AlertCircle,
+  ChevronDown,
+  RotateCcw,
+  Handshake,
+  ArrowUpRight,
+  ArrowDownLeft,
+  CheckCircle2,
+} from 'lucide-react';
 import { apiRequest } from '../../services/api.js';
+
+const formatShortDate = (isoDate) => {
+  if (!isoDate) return '';
+  const d = new Date(isoDate);
+  if (Number.isNaN(d.getTime())) return '';
+  const day = String(d.getDate()).padStart(2, '0');
+  const month = String(d.getMonth() + 1).padStart(2, '0');
+  const year = String(d.getFullYear()).slice(-2);
+  return `${day}/${month}/${year}`;
+};
+
+// Agrupa las liquidaciones donde participa el usuario actual por persona
+const groupMySettlements = (settlements = [], currentUserId) => {
+  const paidByMe = {};
+  const receivedByMe = {};
+
+  settlements.forEach((st) => {
+    const fromId = st.from?._id || st.from;
+    const toId = st.to?._id || st.to;
+    const amount = Number(st.amount || 0);
+
+    if (fromId === currentUserId && toId) {
+      if (!paidByMe[toId]) {
+        paidByMe[toId] = {
+          otherUser: { _id: toId, name: st.to?.name || 'Miembro' },
+          total: 0,
+          items: [],
+        };
+      }
+      paidByMe[toId].total += amount;
+      paidByMe[toId].items.push(st);
+    } else if (toId === currentUserId && fromId) {
+      if (!receivedByMe[fromId]) {
+        receivedByMe[fromId] = {
+          otherUser: { _id: fromId, name: st.from?.name || 'Miembro' },
+          total: 0,
+          items: [],
+        };
+      }
+      receivedByMe[fromId].total += amount;
+      receivedByMe[fromId].items.push(st);
+    }
+  });
+
+  const sortGroups = (map) =>
+    Object.values(map)
+      .map((group) => ({
+        ...group,
+        total: Number(group.total.toFixed(2)),
+        items: [...group.items].sort(
+          (a, b) => new Date(b.date || b.createdAt) - new Date(a.date || a.createdAt)
+        ),
+      }))
+      .sort((a, b) => b.total - a.total);
+
+  return {
+    paidGroups: sortGroups(paidByMe),
+    receivedGroups: sortGroups(receivedByMe),
+  };
+};
 
 export const TripSettlementsTab = ({
   tripId,
@@ -10,7 +79,6 @@ export const TripSettlementsTab = ({
   currentUserId,
   isOwner,
   formatMoney,
-  formatDate,
   showForm,
   setShowForm,
   formState,
@@ -19,8 +87,21 @@ export const TripSettlementsTab = ({
 }) => {
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
-  const [inlineDeleteId, setInlineDeleteId] = useState(null);
-  const [deleting, setDeleting] = useState(false);
+  const [openAccordions, setOpenAccordions] = useState({});
+  const [inlineRevokeId, setInlineRevokeId] = useState(null);
+  const [revoking, setRevoking] = useState(false);
+
+  const { paidGroups, receivedGroups } = useMemo(
+    () => groupMySettlements(settlements, currentUserId),
+    [settlements, currentUserId]
+  );
+
+  const toggleAccordion = (key) => {
+    setOpenAccordions((prev) => ({
+      ...prev,
+      [key]: !prev[key],
+    }));
+  };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -45,7 +126,7 @@ export const TripSettlementsTab = ({
       await apiRequest('/settlements', {
         method: 'POST',
         body: {
-          trip: tripId,
+          tripId,
           from: formState.from,
           to: formState.to,
           amount: numericAmount,
@@ -62,23 +143,148 @@ export const TripSettlementsTab = ({
     }
   };
 
-  const handleConfirmDelete = async (settlementId) => {
-    setDeleting(true);
+  const handleConfirmRevoke = async (settlementId) => {
+    setRevoking(true);
     try {
       await apiRequest(`/settlements/${settlementId}`, { method: 'DELETE' });
-      setInlineDeleteId(null);
+      setInlineRevokeId(null);
       await onSettlementChanged();
     } catch (err) {
       alert(err.message);
     } finally {
-      setDeleting(false);
+      setRevoking(false);
     }
   };
 
+  const renderGroupList = (groups, prefix, colorClass) => (
+    <div className="space-y-2.5">
+      {groups.map(({ otherUser, total, items }) => {
+        const key = `${prefix}-${otherUser._id}`;
+        const isOpen = Boolean(openAccordions[key]);
+
+        return (
+          <div
+            key={key}
+            className="rounded-2xl bg-base-100/80 border border-base-300/60 overflow-hidden shadow-xs"
+          >
+            <button
+              type="button"
+              onClick={() => toggleAccordion(key)}
+              className="w-full px-4 py-3 flex items-center justify-between gap-3 bg-base-100 hover:bg-base-200/50 transition-colors"
+            >
+              <div className="flex items-center gap-2 min-w-0">
+                <ChevronDown
+                  className={`w-4 h-4 text-base-content/60 shrink-0 transition-transform duration-200 ${
+                    isOpen ? 'rotate-180' : ''
+                  }`}
+                />
+                <span className="font-bold text-sm sm:text-base truncate">
+                  {otherUser.name}
+                </span>
+                <span className="badge badge-ghost badge-xs font-normal shrink-0">
+                  {items.length} {items.length === 1 ? 'pago' : 'pagos'}
+                </span>
+              </div>
+
+              <span className={`font-bold text-sm sm:text-base shrink-0 ${colorClass}`}>
+                {formatMoney(total)}
+              </span>
+            </button>
+
+            {isOpen && (
+              <div className="p-2.5 sm:p-3 space-y-2 border-t border-base-200/80 bg-base-200/30">
+                {items.map((st) => {
+                  const fromId = st.from?._id || st.from;
+                  const toId = st.to?._id || st.to;
+                  const canRevoke =
+                    isOwner || fromId === currentUserId || toId === currentUserId;
+                  const isConfirming = inlineRevokeId === st._id;
+
+                  return (
+                    <div
+                      key={st._id}
+                      className={`rounded-xl bg-base-100 border transition-all overflow-hidden ${
+                        isConfirming ? 'border-warning/60' : 'border-base-200'
+                      }`}
+                    >
+                      <div className="px-3 py-2 flex items-center justify-between gap-3 text-xs sm:text-sm">
+                        <div className="flex items-center gap-2 min-w-0">
+                          <Handshake className="w-3.5 h-3.5 text-success shrink-0" />
+                          <span className="text-xs font-mono text-base-content/50 shrink-0">
+                            {formatShortDate(st.date || st.createdAt)}
+                          </span>
+                          <span className="font-medium truncate">
+                            {st.note || 'Liquidación registrada'}
+                          </span>
+                        </div>
+
+                        <div className="flex items-center gap-2 shrink-0">
+                          <span className={`font-semibold ${colorClass}`}>
+                            {formatMoney(st.amount)}
+                          </span>
+
+                          {canRevoke && !isConfirming && (
+                            <button
+                              type="button"
+                              onClick={() => setInlineRevokeId(st._id)}
+                              className="btn btn-ghost btn-xs gap-1 text-base-content/60 hover:text-warning"
+                              title="Revocar liquidación"
+                            >
+                              <RotateCcw className="w-3.5 h-3.5" />
+                              <span className="hidden sm:inline">Revocar</span>
+                            </button>
+                          )}
+                        </div>
+                      </div>
+
+                      {isConfirming && (
+                        <div className="px-3 py-2 bg-warning/10 border-t border-warning/20 flex items-center justify-between text-xs text-warning">
+                          <span className="font-semibold">
+                            ¿Revocar este pago? Volverá a aparecer en Balances.
+                          </span>
+                          <div className="flex gap-1.5 shrink-0">
+                            <button
+                              type="button"
+                              onClick={() => setInlineRevokeId(null)}
+                              disabled={revoking}
+                              className="btn btn-ghost btn-xs text-base-content"
+                            >
+                              No
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => handleConfirmRevoke(st._id)}
+                              disabled={revoking}
+                              className="btn btn-warning btn-xs"
+                            >
+                              {revoking ? (
+                                <span className="loading loading-spinner loading-xs" />
+                              ) : (
+                                'Sí, revocar'
+                              )}
+                            </button>
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        );
+      })}
+    </div>
+  );
+
+  const hasAnySettlement = paidGroups.length > 0 || receivedGroups.length > 0;
+  const totalPaid = paidGroups.reduce((sum, g) => sum + g.total, 0);
+  const totalReceived = receivedGroups.reduce((sum, g) => sum + g.total, 0);
+
   return (
-    <section className="space-y-4">
-      <div className="flex items-center justify-between">
-        <h2 className="text-lg font-bold">Historial de liquidaciones</h2>
+    <section className="space-y-6">
+      <div className="flex items-center justify-between gap-2">
+        <h2 className="text-lg font-bold">Mis liquidaciones</h2>
         <button
           type="button"
           onClick={() => {
@@ -190,89 +396,44 @@ export const TripSettlementsTab = ({
         </form>
       )}
 
-      {settlements.length === 0 ? (
-        <div className="card bg-base-100 shadow-sm p-8 text-center text-base-content/70">
-          No se ha registrado ninguna liquidación en este viaje.
+      {!hasAnySettlement ? (
+        <div className="card bg-base-100 shadow-sm p-6 flex-row items-center gap-3 text-base-content/70">
+          <CheckCircle2 className="w-5 h-5 text-base-content/40 shrink-0" />
+          <p className="text-sm">
+            Todavía no tienes pagos registrados ni recibidos en este viaje.
+          </p>
         </div>
       ) : (
-        <div className="space-y-2.5">
-          {settlements.map((settlement) => {
-            const fromId = settlement.from?._id || settlement.from;
-            const toId = settlement.to?._id || settlement.to;
-            const canDelete =
-              isOwner || fromId === currentUserId || toId === currentUserId;
-            const isConfirming = inlineDeleteId === settlement._id;
-
-            return (
-              <div
-                key={settlement._id}
-                className={`card bg-base-100 shadow-sm border transition-all ${
-                  isConfirming ? 'border-error/60' : 'border-transparent'
-                }`}
-              >
-                <div className="card-body p-4 flex-row items-center justify-between gap-4">
-                  <div className="space-y-1 min-w-0">
-                    <div className="flex items-center gap-2 text-sm flex-wrap">
-                      <strong>{settlement.from?.name || 'Miembro'}</strong>
-                      <ArrowRight className="w-3.5 h-3.5 text-primary" />
-                      <strong>{settlement.to?.name || 'Miembro'}</strong>
-                    </div>
-                    <p className="text-xs text-base-content/70">
-                      {formatDate(settlement.date || settlement.createdAt)}
-                      {settlement.note ? ` · ${settlement.note}` : ''}
-                    </p>
-                  </div>
-
-                  <div className="flex items-center gap-3 shrink-0">
-                    <span className="font-bold text-success">
-                      {formatMoney(settlement.amount)}
-                    </span>
-
-                    {canDelete && !isConfirming && (
-                      <button
-                        type="button"
-                        onClick={() => setInlineDeleteId(settlement._id)}
-                        className="btn btn-ghost btn-xs btn-square text-base-content/60 hover:text-error"
-                        title="Eliminar liquidación"
-                      >
-                        <Trash2 className="w-4 h-4" />
-                      </button>
-                    )}
-                  </div>
-                </div>
-
-                {isConfirming && (
-                  <div className="px-4 py-2.5 bg-error/10 border-t border-error/20 flex items-center justify-between text-xs text-error">
-                    <span className="font-semibold">
-                      ¿Eliminar esta liquidación?
-                    </span>
-                    <div className="flex gap-1.5">
-                      <button
-                        type="button"
-                        onClick={() => setInlineDeleteId(null)}
-                        disabled={deleting}
-                        className="btn btn-ghost btn-xs text-base-content"
-                      >
-                        No
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => handleConfirmDelete(settlement._id)}
-                        disabled={deleting}
-                        className="btn btn-error btn-xs"
-                      >
-                        {deleting ? (
-                          <span className="loading loading-spinner loading-xs" />
-                        ) : (
-                          'Sí, eliminar'
-                        )}
-                      </button>
-                    </div>
-                  </div>
-                )}
+        <div className="space-y-6">
+          {paidGroups.length > 0 && (
+            <div className="space-y-3">
+              <div className="flex items-center justify-between gap-2 px-1">
+                <h3 className="font-bold text-sm sm:text-base flex items-center gap-2">
+                  <ArrowUpRight className="w-4 h-4 text-primary" />
+                  Pagos que he realizado
+                </h3>
+                <span className="text-sm font-bold text-primary">
+                  Total: {formatMoney(totalPaid)}
+                </span>
               </div>
-            );
-          })}
+              {renderGroupList(paidGroups, 'paid', 'text-primary')}
+            </div>
+          )}
+
+          {receivedGroups.length > 0 && (
+            <div className="space-y-3">
+              <div className="flex items-center justify-between gap-2 px-1">
+                <h3 className="font-bold text-sm sm:text-base flex items-center gap-2">
+                  <ArrowDownLeft className="w-4 h-4 text-success" />
+                  Pagos que he recibido
+                </h3>
+                <span className="text-sm font-bold text-success">
+                  Total: +{formatMoney(totalReceived)}
+                </span>
+              </div>
+              {renderGroupList(receivedGroups, 'received', 'text-success')}
+            </div>
+          )}
         </div>
       )}
     </section>
