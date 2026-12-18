@@ -105,6 +105,15 @@ export const TripDetailPage = () => {
     return fromId === user?._id || toId === user?._id;
   });
 
+  const myExpenses = expenses.filter((exp) => {
+    const paidById = exp.paidBy?._id || exp.paidBy;
+    if (exp.expenseType === 'personal') {
+      return paidById === user?._id;
+    }
+    if (paidById === user?._id) return true;
+    return (exp.splits || []).some((s) => (s.user?._id || s.user) === user?._id);
+  });
+
   return (
     <div className="min-h-screen bg-base-200">
       <Navbar />
@@ -152,7 +161,7 @@ export const TripDetailPage = () => {
             className={`tab gap-2 whitespace-nowrap ${activeTab === 'expenses' ? 'tab-active' : ''}`}
           >
             <Receipt className="w-4 h-4" />
-            Gastos ({expenses.length})
+            Gastos ({myExpenses.length})
           </button>
           <button
             role="tab"
