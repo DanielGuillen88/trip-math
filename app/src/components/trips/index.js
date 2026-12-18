@@ -1,4 +1,4 @@
-export { CreateTripModal } from './CreateTripModal';
+export { CreateTripModal } from './createTrip';
 export { TripBalancesTab } from './balances';
 export { TripExpensesTab } from './expenses';
 export { TripHeaderCard } from './TripHeaderCard';

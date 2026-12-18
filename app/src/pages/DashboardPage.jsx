@@ -4,7 +4,7 @@ import { Link } from 'react-router-dom';
 import { apiRequest } from '../services/api.js';
 import { useAuth } from '../context/AuthContext.jsx';
 import { Navbar } from '../components/layout/Navbar.jsx';
-import { CreateTripModal } from '../components/trips/CreateTripModal.jsx';
+import { CreateTripModal } from '../components/trips/createTrip';
 
 export const DashboardPage = () => {
   const { user } = useAuth();
