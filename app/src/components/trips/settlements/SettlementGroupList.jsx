@@ -1,5 +1,5 @@
 import { ChevronDown, RotateCcw, Handshake } from 'lucide-react';
-import { formatShortDate } from './index.js';
+import { formatShortDate } from './settlementUtils.js';
 
 // Renderiza una lista de grupos de liquidaciones (pagadas o recibidas) con acordeones y boton para revocar pagos
 export const SettlementGroupList = ({
