@@ -10,7 +10,7 @@ export const ExpenseModalFooter = ({
   if (confirmDiscard) {
     return (
       <div className="pt-4 mt-2 border-t border-warning/30 flex items-center justify-between gap-2">
-        <span className="text-sm font-medium text-warning">
+        <span className="text-lg font-medium text-warning">
           ¿Descartar los cambios?
         </span>
         <div className="flex items-center gap-2 shrink-0">

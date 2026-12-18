@@ -102,14 +102,14 @@ export const TripSettlementsTab = ({
   return (
     <section className="space-y-6">
       <div className="flex items-center justify-between gap-2">
-        <h2 className="text-lg font-bold">Mis liquidaciones</h2>
+        <h2 className="text-xl font-bold">Mis liquidaciones</h2>
         <button
           type="button"
           onClick={() => {
             setError('');
             setShowForm((prev) => !prev);
           }}
-          className="btn btn-primary btn-sm gap-1.5"
+          className="btn text-lg btn-primary btn-sm gap-1.5"
         >
           <Plus className="w-4 h-4" />
           Registrar pago
@@ -132,7 +132,7 @@ export const TripSettlementsTab = ({
       {!hasAnySettlement ? (
         <div className="card bg-base-100 shadow-sm p-6 flex-row items-center gap-3 text-base-content/70">
           <CheckCircle2 className="w-5 h-5 text-base-content/40 shrink-0" />
-          <p className="text-sm">
+          <p className="text-lg">
             Todavía no tienes pagos registrados ni recibidos en este viaje.
           </p>
         </div>
@@ -142,11 +142,11 @@ export const TripSettlementsTab = ({
           {paidGroups.length > 0 && (
             <div className="space-y-3">
               <div className="flex items-center justify-between gap-2 px-1">
-                <h3 className="font-bold text-sm sm:text-base flex items-center gap-2">
+                <h3 className="font-bold text-lg sm:text-base flex items-center gap-2">
                   <ArrowUpRight className="w-4 h-4 text-primary" />
                   Pagos que he realizado
                 </h3>
-                <span className="text-sm font-bold text-primary">
+                <span className="text-lg font-bold text-primary">
                   Total: {formatMoney(totalPaid)}
                 </span>
               </div>
@@ -172,11 +172,11 @@ export const TripSettlementsTab = ({
           {receivedGroups.length > 0 && (
             <div className="space-y-3">
               <div className="flex items-center justify-between gap-2 px-1">
-                <h3 className="font-bold text-sm sm:text-base flex items-center gap-2">
+                <h3 className="font-bold text-lg sm:text-base flex items-center gap-2">
                   <ArrowDownLeft className="w-4 h-4 text-success" />
                   Pagos que he recibido
                 </h3>
-                <span className="text-sm font-bold text-success">
+                <span className="text-lg font-bold text-success">
                   Total: +{formatMoney(totalReceived)}
                 </span>
               </div>

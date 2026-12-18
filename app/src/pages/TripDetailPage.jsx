@@ -157,45 +157,45 @@ export const TripDetailPage = () => {
             role="tab"
             type="button"
             onClick={() => setActiveTab('expenses')}
-            className={`tab gap-2 whitespace-nowrap ${activeTab === 'expenses' ? 'tab-active' : ''}`}
+            className={`tab gap-2 text-lg whitespace-nowrap ${activeTab === 'expenses' ? 'tab-active' : ''}`}
           >
-            <Receipt className="w-4 h-4" />
+            <Receipt className="w-6 h-6" />
             Gastos ({myExpenses.length})
           </button>
           <button
             role="tab"
             type="button"
             onClick={() => setActiveTab('summary')}
-            className={`tab gap-2 whitespace-nowrap ${activeTab === 'summary' ? 'tab-active' : ''}`}
+            className={`tab gap-2 text-lg whitespace-nowrap ${activeTab === 'summary' ? 'tab-active' : ''}`}
           >
-            <PieChart className="w-4 h-4" />
+            <PieChart className="w-6 h-6" />
             Resumen
           </button>
           <button
             role="tab"
             type="button"
             onClick={() => setActiveTab('balances')}
-            className={`tab gap-2 whitespace-nowrap ${activeTab === 'balances' ? 'tab-active' : ''}`}
+            className={`tab gap-2 text-lg whitespace-nowrap ${activeTab === 'balances' ? 'tab-active' : ''}`}
           >
-            <Scale className="w-4 h-4" />
+            <Scale className="w-6 h-6" />
             Balances
           </button>
           <button
             role="tab"
             type="button"
             onClick={() => setActiveTab('settlements')}
-            className={`tab gap-2 whitespace-nowrap ${activeTab === 'settlements' ? 'tab-active' : ''}`}
+            className={`tab gap-2 text-lg whitespace-nowrap ${activeTab === 'settlements' ? 'tab-active' : ''}`}
           >
-            <Handshake className="w-4 h-4" />
+            <Handshake className="w-6 h-6" />
             Liquidaciones ({mySettlements.length})
           </button>
           <button
             role="tab"
             type="button"
             onClick={() => setActiveTab('members')}
-            className={`tab gap-2 whitespace-nowrap ${activeTab === 'members' ? 'tab-active' : ''}`}
+            className={`tab gap-2 text-lg whitespace-nowrap ${activeTab === 'members' ? 'tab-active' : ''}`}
           >
-            <Users className="w-4 h-4" />
+            <Users className="w-6 h-6" />
             Miembros ({membersList.length})
           </button>
         </div>

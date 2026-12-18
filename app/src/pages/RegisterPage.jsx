@@ -76,21 +76,21 @@ export const RegisterPage = () => {
             <div className="p-3 bg-primary/10 rounded-full text-primary mb-2">
               <Compass className="w-8 h-8" />
             </div>
-            <h1 className="text-2xl font-bold">Crear cuenta</h1>
-            <p className="text-sm text-base-content/70">
+            <h1 className="text-3xl font-bold">Registrate en Trip Math</h1>
+            <p className="text-xl text-base-content/70">
               Usa tu teléfono para que tus amigos puedan invitarte a viajes
             </p>
           </div>
 
           {error && (
-            <div role="alert" className="alert alert-error text-sm py-2">
+            <div role="alert" className="alert alert-error text-xl py-2">
               <AlertCircle className="w-4 h-4 shrink-0" />
               <span>{error}</span>
             </div>
           )}
 
           {success && (
-            <div role="alert" className="alert alert-success text-sm py-2">
+            <div role="alert" className="alert alert-success text-xl py-2">
               <CheckCircle2 className="w-4 h-4 shrink-0" />
               <span>{success}</span>
             </div>
@@ -99,7 +99,7 @@ export const RegisterPage = () => {
           <form onSubmit={handleSubmit} noValidate className="space-y-3">
             <label className="form-control w-full">
               <div className="label">
-                <span className="label-text font-medium">Nombre y Apellido</span>
+                <span className="label-text font-large text-xl">Nombre y Apellido</span>
               </div>
               <div className="input input-bordered flex items-center gap-2">
                 <User className="w-4 h-4 text-base-content/50" />
@@ -117,7 +117,7 @@ export const RegisterPage = () => {
 
             <label className="form-control w-full">
               <div className="label">
-                <span className="label-text font-medium">Teléfono móvil</span>
+                <span className="label-text font-large text-xl">Teléfono móvil</span>
               </div>
               <div className="input input-bordered flex items-center gap-2">
                 <Phone className="w-4 h-4 text-base-content/50" />
@@ -135,7 +135,7 @@ export const RegisterPage = () => {
 
             <label className="form-control w-full">
               <div className="label">
-                <span className="label-text font-medium">Email</span>
+                <span className="label-text font-large text-xl">Email</span>
               </div>
               <div className="input input-bordered flex items-center gap-2">
                 <Mail className="w-4 h-4 text-base-content/50" />
@@ -153,7 +153,7 @@ export const RegisterPage = () => {
 
             <label className="form-control w-full">
               <div className="label">
-                <span className="label-text font-medium">Contraseña</span>
+                <span className="label-text font-large text-xl">Contraseña</span>
               </div>
               <div className="input input-bordered flex items-center gap-2">
                 <Lock className="w-4 h-4 text-base-content/50" />
@@ -172,7 +172,7 @@ export const RegisterPage = () => {
             <button
               type="submit"
               disabled={submitting || Boolean(success)}
-              className="btn btn-primary w-full mt-2"
+              className="btn btn-primary text-xl w-full mt-2"
             >
               {success ? (
                 'Redirigiendo...'
@@ -184,7 +184,7 @@ export const RegisterPage = () => {
             </button>
           </form>
 
-          <p className="text-center text-sm mt-4">
+          <p className="text-center text-xl mt-4">
             ¿Ya tienes cuenta?{' '}
             <Link to="/login" className="link link-primary font-semibold">
               Inicia sesión

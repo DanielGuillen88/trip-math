@@ -168,7 +168,7 @@ export const CreateTripModal = ({
         </div>
 
         {error && (
-          <div role="alert" className="alert alert-error text-sm py-2 mb-4">
+          <div role="alert" className="alert alert-error text-lg py-2 mb-4">
             <AlertCircle className="w-4 h-4 shrink-0" />
             <span>{error}</span>
           </div>

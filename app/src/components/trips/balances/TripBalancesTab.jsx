@@ -37,12 +37,12 @@ export const TripBalancesTab = ({
       {/* BLOQUE PRINCIPAL: LO QUE YO DEBO */}
       <div className="space-y-3">
         <div className="flex items-center justify-between gap-2 px-1">
-          <h2 className="font-bold text-base sm:text-lg flex items-center gap-2">
+          <h2 className="font-bold text-base sm:text-xl flex items-center gap-2">
             <ArrowUpRight className="w-5 h-5 text-error" />
             Lo que debo
           </h2>
           {totalIOwe > 0 && (
-            <span className="text-sm font-bold text-error">
+            <span className="text-xl font-bold text-error">
               Total: {formatMoney(totalIOwe)}
             </span>
           )}
@@ -51,7 +51,7 @@ export const TripBalancesTab = ({
         {iOweList.length === 0 ? (
           <div className="card bg-base-100 shadow-sm border border-success/20 p-5 flex-row items-center gap-3 text-success">
             <CheckCircle2 className="w-5 h-5 shrink-0" />
-            <p className="text-sm font-medium">
+            <p className="text-lg font-medium">
               ¡Estás al día! No le debes dinero a nadie en este viaje.
             </p>
           </div>
@@ -77,8 +77,8 @@ export const TripBalancesTab = ({
               <ArrowDownLeft className="w-5 h-5 text-success" />
               Me deben
             </h2>
-            <span className="text-sm font-bold text-success">
-              Total: +{formatMoney(totalOwesMe)}
+            <span className="text-xl font-bold text-success">
+              Total: {formatMoney(totalOwesMe)}
             </span>
           </div>
 

@@ -58,21 +58,21 @@ export const LoginPage = () => {
             <div className="p-3 bg-primary/10 rounded-full text-primary mb-2">
               <Compass className="w-8 h-8" />
             </div>
-            <h1 className="text-2xl font-bold">Bienvenido a Trip Math</h1>
-            <p className="text-sm text-base-content/70">
+            <h1 className="text-3xl font-bold">Bienvenido a Trip Math</h1>
+            <p className="text-xl text-base-content/70">
               Inicia sesión con tu número de móvil
             </p>
           </div>
 
           {error && (
-            <div role="alert" className="alert alert-error text-sm py-2">
+            <div role="alert" className="alert alert-error text-xl py-2">
               <AlertCircle className="w-4 h-4 shrink-0" />
               <span>{error}</span>
             </div>
           )}
 
           {success && (
-            <div role="alert" className="alert alert-success text-sm py-2">
+            <div role="alert" className="alert alert-success text-xl py-2">
               <CheckCircle2 className="w-4 h-4 shrink-0" />
               <span>{success}</span>
             </div>
@@ -81,11 +81,11 @@ export const LoginPage = () => {
           <form onSubmit={handleSubmit} noValidate className="space-y-4">
             <label className="form-control w-full">
               <div className="label">
-                <span className="label-text font-medium">Teléfono móvil</span>
+                <span className="label-text font-large text-xl">Teléfono móvil</span>
               </div>
               <div className="input input-bordered flex items-center gap-2">
                 <Phone className="w-4 h-4 text-base-content/50" />
-                <span className="text-sm font-semibold text-base-content/60 border-r border-base-300 pr-2">
+                <span className="text-lg font-semibold text-base-content/60 border-r border-base-300 pr-2">
                   +34
                 </span>
                 <input
@@ -101,7 +101,7 @@ export const LoginPage = () => {
 
             <label className="form-control w-full">
               <div className="label">
-                <span className="label-text font-medium">Contraseña</span>
+                <span className="label-text font-large text-xl">Contraseña</span>
               </div>
               <div className="input input-bordered flex items-center gap-2">
                 <Lock className="w-4 h-4 text-base-content/50" />
@@ -119,7 +119,7 @@ export const LoginPage = () => {
             <button
               type="submit"
               disabled={submitting || Boolean(success)}
-              className="btn btn-primary w-full mt-2"
+              className="btn btn-primary text-xl w-full mt-2"
             >
               {success ? (
                 'Entrando...'
@@ -131,7 +131,7 @@ export const LoginPage = () => {
             </button>
           </form>
 
-          <p className="text-center text-sm mt-4">
+          <p className="text-center text-xl mt-4">
             ¿Aún no tienes cuenta?{' '}
             <Link to="/register" className="link link-primary font-semibold">
               Regístrate aquí

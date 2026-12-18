@@ -145,7 +145,7 @@ useEffect(() => {
         {/* Invitaciones pendientes */}
         {invitations.length > 0 && (
           <section className="space-y-3">
-            <h2 className="text-lg font-bold flex items-center gap-2">
+            <h2 className="text-xl font-bold flex items-center gap-2">
               <MailCheck className="w-5 h-5 text-secondary" />
               Invitaciones pendientes ({invitations.length})
             </h2>
@@ -155,7 +155,7 @@ useEffect(() => {
                   <div className="card-body p-4 flex-row items-center justify-between gap-4">
                     <div>
                       <h3 className="font-bold">{inv.trip?.title}</h3>
-                      <p className="text-xs text-base-content/70">
+                      <p className="text-sm text-base-content/70">
                         Destino: {inv.trip?.destination} · Invita {inv.invitedBy?.name}
                       </p>
                     </div>
@@ -185,10 +185,10 @@ useEffect(() => {
         {/* Listado de viajes */}
         <section className="space-y-4">
           <div className="flex items-center justify-between">
-            <h1 className="text-2xl font-bold">Mis Viajes</h1>
+            <h1 className="text-3xl font-bold">Mis Viajes</h1>
             <button
               onClick={openCreateModal}
-              className="btn btn-primary btn-sm sm:btn-md gap-2"
+              className="btn btn-primary text-lg btn-sm sm:btn-md gap-2"
             >
               <Plus className="w-4 h-4" />
               Nuevo viaje
@@ -200,14 +200,14 @@ useEffect(() => {
               <span className="loading loading-spinner loading-lg text-primary" />
             </div>
           ) : trips.length === 0 ? (
-            <div className="card bg-base-100 shadow-sm p-8 text-center space-y-4">
+            <div className="card bg-base-100 text-xl shadow-sm p-8 text-center space-y-4">
               <p className="text-base-content/70">
                 Todavía no participas en ningún viaje. ¡Crea el primero para empezar a dividir gastos!
               </p>
               <div>
                 <button
                   onClick={openCreateModal}
-                  className="btn btn-primary gap-2"
+                  className="btn btn-primary text-lg gap-2"
                 >
                   <Plus className="w-4 h-4" />
                   Crear mi primer viaje
@@ -273,13 +273,13 @@ useEffect(() => {
                           )}
                         </div>
 
-                        <p className="text-sm text-base-content/70 flex items-center gap-1">
+                        <p className="text-lg text-base-content/70 flex items-center gap-1">
                           <MapPin className="w-4 h-4 text-red-500 shrink-0" />
                           {trip.destination}
                         </p>
 
                         {dateLabel && (
-                          <p className="text-xs text-base-content/60 flex items-center gap-1">
+                          <p className="text-sm text-base-content/60 flex items-center gap-1">
                             <Calendar className="w-3.5 h-3.5 shrink-0" />
                             {dateLabel}
                           </p>
@@ -293,7 +293,7 @@ useEffect(() => {
                             e.preventDefault();
                             e.stopPropagation();
                           }}
-                          className={`mt-4 pt-3 border-t flex items-center justify-between gap-2 text-xs ${
+                          className={`mt-4 pt-3 border-t flex items-center justify-between gap-2 text-sm ${
                             activeConfirm === 'delete'
                               ? 'border-error/30 text-error'
                               : 'border-warning/30 text-warning'
@@ -338,7 +338,7 @@ useEffect(() => {
                           </div>
                         </div>
                       ) : (
-                      <div className="flex items-center justify-between mt-4 pt-3 border-t border-base-200 text-sm">
+                      <div className="flex items-center justify-between mt-4 pt-3 border-t border-base-200 text-lg">
                         <span className="flex items-center gap-1 text-base-content/70">
                           <Users className="w-4 h-4" />
                           {trip.members?.length || 1}{' '}
@@ -346,7 +346,7 @@ useEffect(() => {
                         </span>
                         <span className="font-semibold text-primary">
                           {trip.budget} {trip.currency}{' '}
-                          <span className="text-xs font-normal text-base-content/60">/ pers.</span>
+                          <span className="text-sm font-normal text-base-content/60">/ pers.</span>
                         </span>
                       </div>
                       )}

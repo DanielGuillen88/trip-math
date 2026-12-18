@@ -11,7 +11,7 @@ export const TripModalFooter = ({
   if (confirmStep === 'discard') {
     return (
       <div className="pt-4 mt-2 border-t border-warning/30 flex items-center justify-between gap-2">
-        <span className="text-sm font-medium text-warning">
+        <span className="text-lg font-medium text-warning">
           ¿Salir sin guardar los cambios?
         </span>
         <div className="flex items-center gap-2 shrink-0">
@@ -37,7 +37,7 @@ export const TripModalFooter = ({
   if (confirmStep === 'save') {
     return (
       <div className="pt-4 mt-2 border-t border-warning/30 flex items-center justify-between gap-2">
-        <span className="text-sm font-medium text-warning">
+        <span className="text-lg font-medium text-warning">
           ¿Guardar estos cambios?
         </span>
         <div className="flex items-center gap-2 shrink-0">

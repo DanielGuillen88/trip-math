@@ -49,7 +49,7 @@ export const TripFormFields = ({ formData, submitting, onChange }) => (
           <input
             type="date"
             name="startDate"
-            className="grow text-sm"
+            className="grow text-lg"
             value={formData.startDate}
             onChange={onChange}
             disabled={submitting}
@@ -67,7 +67,7 @@ export const TripFormFields = ({ formData, submitting, onChange }) => (
             type="date"
             name="endDate"
             min={formData.startDate || undefined}
-            className="grow text-sm"
+            className="grow text-lg"
             value={formData.endDate}
             onChange={onChange}
             disabled={submitting}

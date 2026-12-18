@@ -82,7 +82,7 @@ export const ExpenseSharedSplit = ({
                   key={m._id}
                   type="button"
                   onClick={() => onToggleParticipant(m._id)}
-                  className={`w-full flex items-center justify-between px-3 py-2 rounded-lg text-sm transition-colors ${
+                  className={`w-full flex items-center justify-between px-3 py-2 rounded-lg text-lg transition-colors ${
                     isChecked
                       ? 'bg-base-100 shadow-xs font-medium'
                       : 'opacity-60 hover:opacity-90'
@@ -100,7 +100,7 @@ export const ExpenseSharedSplit = ({
                     </span>
                     {m.name}
                   </span>
-                  <span className="text-xs font-semibold text-primary">
+                  <span className="text-sm font-semibold text-primary">
                     {isChecked
                       ? `${equalShare.toFixed(2)} ${currency}`
                       : `0.00 ${currency}`}
@@ -116,7 +116,7 @@ export const ExpenseSharedSplit = ({
                 key={m._id}
                 className="flex items-center justify-between gap-3 bg-base-100 px-3 py-1.5 rounded-lg"
               >
-                <span className="text-sm font-medium truncate">{m.name}</span>
+                <span className="text-lg font-medium truncate">{m.name}</span>
                 <div className="flex items-center gap-1.5 shrink-0">
                   <input
                     type="number"
@@ -128,12 +128,12 @@ export const ExpenseSharedSplit = ({
                     onChange={(e) => onExactChange(m._id, e.target.value)}
                     disabled={submitting}
                   />
-                  <span className="text-xs text-base-content/60">{currency}</span>
+                  <span className="text-sm text-base-content/60">{currency}</span>
                 </div>
               </div>
             ))}
 
-            <div className="flex items-center justify-between text-xs px-1 pt-1">
+            <div className="flex items-center justify-between text-sm px-1 pt-1">
               <span className="text-base-content/70">
                 Asignado:{' '}
                 <strong>

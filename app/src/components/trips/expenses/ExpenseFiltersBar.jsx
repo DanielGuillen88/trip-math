@@ -17,7 +17,7 @@ export const ExpenseFiltersBar = ({
       <button
         type="button"
         onClick={() => setExpenseFilter('all')}
-        className={`btn btn-xs sm:btn-sm join-item ${
+        className={`btn btn-xs text-lg sm:btn-sm join-item ${
           expenseFilter === 'all' ? 'btn-primary' : 'bg-base-100'
         }`}
       >
@@ -26,7 +26,7 @@ export const ExpenseFiltersBar = ({
       <button
         type="button"
         onClick={() => setExpenseFilter('shared')}
-        className={`btn btn-xs sm:btn-sm join-item ${
+        className={`btn btn-xs text-lg sm:btn-sm join-item ${
           expenseFilter === 'shared' ? 'btn-primary' : 'bg-base-100'
         }`}
       >
@@ -35,7 +35,7 @@ export const ExpenseFiltersBar = ({
       <button
         type="button"
         onClick={() => setExpenseFilter('personal')}
-        className={`btn btn-xs sm:btn-sm join-item ${
+        className={`btn btn-xs text-lg sm:btn-sm join-item ${
           expenseFilter === 'personal' ? 'btn-primary' : 'bg-base-100'
         }`}
       >
@@ -45,7 +45,7 @@ export const ExpenseFiltersBar = ({
     {/* Barra de busqueda de concepto, nota y usuario  */}
     <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 grow md:justify-end">
       <label className="input input-bordered input-xs sm:input-sm bg-base-100 flex items-center gap-2 w-full sm:max-w-xs">
-        <Search className="w-3.5 h-3.5 text-base-content/50 shrink-0" />
+        <Search className="w-4 h-4 text-base-content/50 shrink-0" />
         <input
           type="text"
           placeholder="Buscar concepto, nota o pagador..."
@@ -68,11 +68,11 @@ export const ExpenseFiltersBar = ({
     {/* Filtro por categoría de gasto */}
       <select
         aria-label="Filtrar por categoría"
-        className="select select-bordered select-xs sm:select-sm bg-base-100 w-full sm:w-44"
+        className="select select-bordered select-sm sm:select-sm bg-base-100 w-full sm:w-44"
         value={categoryFilter}
         onChange={(e) => setCategoryFilter(e.target.value)}
       >
-        <option value="all">Todas las categorías</option>
+        <option value="all">Todas</option>
         {EXPENSE_CATEGORIES.map((cat) => (
           <option key={cat} value={cat}>
             {cat}

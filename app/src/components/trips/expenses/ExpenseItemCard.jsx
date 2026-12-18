@@ -27,7 +27,7 @@ export const ExpenseItemCard = ({
     ? 'border-error/60'
     : isConfirmingEdit
     ? 'border-warning/60'
-    : 'border-base-200';
+    : 'border-primary/60';
 
   const priceTitle = isPersonal
     ? 'Gasto personal'
@@ -40,11 +40,11 @@ export const ExpenseItemCard = ({
       {/* Línea principal */}
       <div className="px-3.5 py-2.5 flex items-center justify-between gap-3">
         <div className="flex items-center gap-2 flex-wrap min-w-0">
-          <span className="text-xs font-mono text-base-content/50 shrink-0">
+          <span className="text-sm font-mono text-base-content/50 shrink-0">
             {formatTime24(expense.createdAt, expense.date)}
           </span>
 
-          <h3 className="font-semibold text-sm sm:text-base truncate">
+          <h3 className="font-semibold text-lg sm:text-base truncate">
             {expense.title}
           </h3>
 
@@ -81,16 +81,8 @@ export const ExpenseItemCard = ({
         </div>
 
         <div className="flex items-center gap-1.5 shrink-0">
-          <span
-            className={`font-bold text-sm sm:text-base mr-1 ${
-              myShare === 0 ? 'text-base-content/40' : 'text-primary'
-            }`}
-            title={priceTitle}
-          >
-            {formatMoney(myShare)}
-          </span>
 
-          {canModify && !isConfirmingDelete && !isConfirmingEdit && (
+                    {canModify && !isConfirmingDelete && !isConfirmingEdit && (
             <>
               <button
                 type="button"
@@ -110,12 +102,22 @@ export const ExpenseItemCard = ({
               </button>
             </>
           )}
+
+          <span
+            className={`font-bold text-lg sm:text-base mr-1 ${
+              myShare === 0 ? 'text-base-content/40' : 'text-primary'
+            }`}
+            title={priceTitle}
+          >
+            {formatMoney(myShare)}
+          </span>
+
         </div>
       </div>
 
       {/* Detalle desplegable para gastos compartidos */}
       {!isPersonal && isSharedExpanded && (
-        <div className="px-3.5 py-2.5 bg-base-200/50 border-t border-base-200 text-xs space-y-1.5">
+        <div className="px-3.5 py-2.5 bg-base-200/50 border-t border-base-200 text-sm space-y-1.5">
           <p className="text-base-content/80">
             <span className="text-base-content/60">Pagado por:</span>{' '}
             <strong>{expense.paidBy?.name || 'Miembro'}</strong>{' '}
@@ -158,7 +160,7 @@ export const ExpenseItemCard = ({
 
       {/* Nota breve en gastos personales */}
       {isPersonal && expense.notes && (
-        <div className="px-3.5 pb-2 -mt-1 text-xs text-base-content/60 italic">
+        <div className="px-3.5 pb-2 -mt-1 text-sm text-base-content/60 italic">
           Nota: {expense.notes}
         </div>
       )}

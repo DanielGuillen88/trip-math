@@ -53,7 +53,7 @@ export const TripSummaryTab = ({
           <button
             type="button"
             onClick={() => setFilter('all')}
-            className={`btn btn-xs sm:btn-sm join-item ${
+            className={`btn btn-xs text-lg sm:btn-sm join-item ${
               filter === 'all' ? 'btn-primary' : 'bg-base-100'
             }`}
           >
@@ -62,7 +62,7 @@ export const TripSummaryTab = ({
           <button
             type="button"
             onClick={() => setFilter('shared')}
-            className={`btn btn-xs sm:btn-sm join-item ${
+            className={`btn btn-xs text-lg sm:btn-sm join-item ${
               filter === 'shared' ? 'btn-primary' : 'bg-base-100'
             }`}
           >
@@ -71,7 +71,7 @@ export const TripSummaryTab = ({
           <button
             type="button"
             onClick={() => setFilter('personal')}
-            className={`btn btn-xs sm:btn-sm join-item ${
+            className={`btn btn-xs text-lg sm:btn-sm join-item ${
               filter === 'personal' ? 'btn-primary' : 'bg-base-100'
             }`}
           >
@@ -79,7 +79,7 @@ export const TripSummaryTab = ({
           </button>
         </div>
 
-        <span className="text-sm text-base-content/70">
+        <span className="text-lg text-base-content/70">
           Total ({filter === 'shared' ? 'Compartidos' : filter === 'personal' ? 'Personales' : 'Todos'}):{' '}
           <strong className="text-primary">{formatMoney(totalAmount)}</strong>
         </span>
@@ -89,7 +89,7 @@ export const TripSummaryTab = ({
       <div className="card bg-base-100 shadow-sm">
         <div className="card-body p-4 sm:p-5 space-y-3">
           <div className="flex items-center justify-between">
-            <h3 className="text-xs font-semibold uppercase tracking-wider text-base-content/60">
+            <h3 className="text-lg font-semibold uppercase tracking-wider text-base-content/60">
               Mi desglose por categoría (
               {filter === 'shared'
                 ? 'Compartidos'
@@ -98,14 +98,14 @@ export const TripSummaryTab = ({
                 : 'Todos'}
               )
             </h3>
-            <span className="text-xs text-base-content/50">
+            <span className="text-lg text-base-content/50">
               {categoryBreakdown.length}{' '}
               {categoryBreakdown.length === 1 ? 'categoría' : 'categorías'}
             </span>
           </div>
 
           {categoryBreakdown.length === 0 ? (
-            <p className="text-xs text-base-content/60 py-3">
+            <p className="text-lg text-base-content/60 py-3">
               Añade algún gasto para ver tu reparto por categorías.
             </p>
           ) : (
@@ -116,7 +116,7 @@ export const TripSummaryTab = ({
 
                 return (
                   <div key={category} className="space-y-1">
-                    <div className="flex items-center justify-between text-xs sm:text-sm">
+                    <div className="flex items-center justify-between text-sm sm:text-lg">
                       <span className="font-medium">{category}</span>
                       <span className="text-base-content/80">
                         <strong>{formatMoney(total)}</strong>{' '}

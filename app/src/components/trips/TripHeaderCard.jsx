@@ -28,7 +28,7 @@ export const TripHeaderCard = ({
         <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
           <div className="space-y-1">
             <h1 className="text-2xl sm:text-3xl font-bold">{trip.title}</h1>
-            <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-base-content/70">
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-lg text-base-content/70">
               <span className="flex items-center gap-1">
                 <MapPin className="w-4 h-4 text-primary" />
                 {trip.destination}
@@ -45,7 +45,7 @@ export const TripHeaderCard = ({
               </span>
             </div>
             {trip.description && (
-              <p className="text-sm text-base-content/70 pt-1">{trip.description}</p>
+              <p className="text-lg text-base-content/70 pt-1">{trip.description}</p>
             )}
           </div>
 
@@ -62,17 +62,17 @@ export const TripHeaderCard = ({
         </div>
 
         {tripBudgetPerPerson > 0 && (
-          <div className="pt-3 border-t border-base-200 space-y-2.5">
+          <div className="text-lg space-y-2.5">
             <span className="flex items-center gap-1.5 font-medium text-base-content">
-              <Wallet className="w-4 h-4 text-primary shrink-0" />
+              <Wallet className="w-5 h-5 text-primary shrink-0" />
               Cálculo de mis gastos (personal y compartido) del presupuesto fijado:
             </span>
 
             <div className="space-y-1.5">
-              <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-base-content/70">
+              <div className="flex flex-wrap items-center justify-between gap-2 text-lg text-base-content/70">
                 <span className="flex items-center gap-1.5">
                   <span
-                    className={`inline-block w-2.5 h-2.5 rounded-full ${
+                    className={`inline-block w-4 h-4 rounded-full ${
                       isOverBudget
                         ? 'bg-error'
                         : budgetBarPercent >= 80
@@ -89,7 +89,7 @@ export const TripHeaderCard = ({
 
                 <span className="flex items-center gap-1.5">
                   <span
-                    className={`inline-block w-2.5 h-2.5 rounded-full ${
+                    className={`inline-block w-4 h-4 rounded-full ${
                       isOverBudget ? 'bg-error' : 'bg-emerald-700'
                     }`}
                   />
@@ -115,13 +115,13 @@ export const TripHeaderCard = ({
             </div>
 
             <div className="space-y-1 pt-0.5">
-              <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-base-content/70">
+              <div className="flex flex-wrap items-center justify-between gap-2 text-lg text-base-content/70">
                 <span className="flex items-center gap-1.5">
-                  <span className="inline-block w-2.5 h-2.5 rounded-full bg-secondary" />
+                  <span className="inline-block w-4 h-4 rounded-full bg-secondary" />
                   Gasto personal: <strong>{personalPctOfTotal}%</strong> ({formatMoney(myPersonalSpent)})
                 </span>
                 <span className="flex items-center gap-1.5">
-                  <span className="inline-block w-2.5 h-2.5 rounded-full bg-primary" />
+                  <span className="inline-block w-4 h-4 rounded-full bg-primary" />
                   Mi parte compartida: <strong>{sharedPctOfTotal}%</strong> ({formatMoney(mySharedShare)})
                 </span>
               </div>

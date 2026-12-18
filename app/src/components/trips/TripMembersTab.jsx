@@ -50,20 +50,20 @@ export const TripMembersTab = ({
           onSubmit={handleSendInvite}
           className="card bg-base-100 shadow-sm p-5 space-y-3"
         >
-          <h2 className="font-bold text-base flex items-center gap-2">
+          <h2 className="font-bold text-base text-xl flex items-center gap-2">
             <UserPlus className="w-4 h-4 text-primary" />
             Invitar compañero por teléfono
           </h2>
 
           {inviteError && (
-            <div className="alert alert-error text-xs py-2">
+            <div className="alert alert-error text-sm py-2">
               <AlertCircle className="w-4 h-4" />
               <span>{inviteError}</span>
             </div>
           )}
 
           {inviteSuccess && (
-            <div className="alert alert-success text-xs py-2">
+            <div className="alert alert-success text-sm py-2">
               <CheckCircle2 className="w-4 h-4" />
               <span>{inviteSuccess}</span>
             </div>
@@ -84,7 +84,7 @@ export const TripMembersTab = ({
             <button
               type="submit"
               disabled={inviting}
-              className="btn btn-primary btn-sm"
+              className="btn text-sm btn-primary btn-sm"
             >
               {inviting ? (
                 <span className="loading loading-spinner loading-xs" />
@@ -106,18 +106,18 @@ export const TripMembersTab = ({
               return (
                 <div
                   key={u._id}
-                  className="py-3 flex items-center justify-between gap-2"
+                  className="py-3 flex text-lg items-center justify-between gap-2"
                 >
                   <div>
                     <p className="font-medium">
                       {u.name} {u._id === currentUserId ? '(Tú)' : ''}
                     </p>
                     {u.phone && (
-                      <p className="text-xs text-base-content/60">{u.phone}</p>
+                      <p className="text-sm text-base-content/60">{u.phone}</p>
                     )}
                   </div>
                   {isTripOwner && (
-                    <span className="badge badge-primary badge-sm">
+                    <span className="badge text-sm badge-primary badge-sm">
                       Organizador
                     </span>
                   )}
@@ -136,7 +136,7 @@ export const TripMembersTab = ({
               {invitations.map((inv) => (
                 <div
                   key={inv._id}
-                  className="py-2.5 flex items-center justify-between text-sm"
+                  className="py-2.5 flex items-center justify-between text-lg"
                 >
                   <span>
                     {inv.invitedUser?.name || inv.phone || 'Invitado'}

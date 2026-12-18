@@ -170,7 +170,7 @@ export const AddExpenseModal = ({
         </div>
 
         {error && (
-          <div role="alert" className="alert alert-error text-sm py-2 mb-4">
+          <div role="alert" className="alert alert-error text-lg py-2 mb-4">
             <AlertCircle className="w-4 h-4 shrink-0" />
             <span>{error}</span>
           </div>
@@ -238,7 +238,7 @@ export const AddExpenseModal = ({
                 <input
                   type="date"
                   name="date"
-                  className="grow text-sm"
+                  className="grow text-lg"
                   value={formData.date}
                   onChange={handleChange}
                   disabled={submitting}
@@ -287,7 +287,7 @@ export const AddExpenseModal = ({
               onExactChange={handleExactChange}
             />
           ) : (
-            <p className="text-xs text-base-content/70 bg-base-200/70 p-3 rounded-xl">
+            <p className="text-sm text-base-content/70 bg-base-200/70 p-3 rounded-xl">
               Este gasto es privado: solo tú podrás verlo y no afectará a los
               balances ni al presupuesto compartido del grupo.
             </p>
@@ -304,7 +304,7 @@ export const AddExpenseModal = ({
                 type="text"
                 name="notes"
                 placeholder="Detalle adicional..."
-                className="grow text-sm"
+                className="grow text-lg"
                 value={formData.notes}
                 onChange={handleChange}
                 disabled={submitting}

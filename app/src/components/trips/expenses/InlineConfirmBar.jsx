@@ -15,7 +15,7 @@ export const InlineConfirmBar = ({
 
   return (
     <div
-      className={`px-3.5 py-2 border-t flex items-center justify-between text-xs ${containerClass}`}
+      className={`px-3.5 py-2 border-t flex items-center justify-between text-sm ${containerClass}`}
     >
       <span className="font-semibold">{message}</span>
       <div className="flex gap-1.5">

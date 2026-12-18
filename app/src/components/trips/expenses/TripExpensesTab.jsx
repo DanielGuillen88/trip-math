@@ -137,7 +137,7 @@ export const TripExpensesTab = ({
                   onClick={() => toggleDay(dateKey)}
                   className="w-full px-4 py-3 flex items-center justify-between gap-3 bg-base-100 hover:bg-base-200/60 transition-colors"
                 >
-                  <div className="flex items-center gap-2 text-sm font-bold">
+                  <div className="flex items-center gap-2 text-lg font-bold">
                     <Calendar className="w-4 h-4 text-primary shrink-0" />
                     <span>{formatDayHeading(dateKey)}</span>
                     <span className="badge badge-ghost badge-xs font-normal">
@@ -146,7 +146,7 @@ export const TripExpensesTab = ({
                   </div>
 
                   <div className="flex items-center gap-2 shrink-0">
-                    <span className="text-sm font-semibold text-base-content/80">
+                    <span className="text-lg font-semibold text-base-content/80">
                       {formatMoney(dayMyTotal)}
                     </span>
                     <ChevronDown

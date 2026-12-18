@@ -38,26 +38,17 @@ export const BalanceGroupList = ({
                 />
                 <span
                   className={`font-bold truncate ${
-                    isOweSection ? 'text-sm sm:text-base' : 'text-sm'
+                    isOweSection ? 'text-lg sm:text-base' : 'text-lg'
                   }`}
                 >
                   {otherUser.name}
                 </span>
-                <span className="badge badge-ghost badge-xs font-normal shrink-0">
-                  {items.length} {items.length === 1 ? 'movimiento' : 'movimientos'}
+                <span className="badge badge-ghost badge-xs text-sm shrink-0">
+                  ({items.length} {items.length === 1 ? 'pendiente' : 'pendientes'})
                 </span>
               </button>
 
               <div className="flex items-center gap-2.5 shrink-0">
-                <span
-                  className={`font-bold ${
-                    isOweSection
-                      ? 'text-sm sm:text-base text-error'
-                      : 'text-sm text-success'
-                  }`}
-                >
-                  {isOweSection ? formatMoney(total) : `+${formatMoney(total)}`}
-                </span>
 
                 {isOweSection && (
                   <button
@@ -70,11 +61,21 @@ export const BalanceGroupList = ({
                         notes: buildSettlementNotes(items, formatMoney),
                       })
                     }
-                    className="btn btn-primary btn-xs"
+                    className="btn btn-outline text-sm btn-primary btn-xs"
                   >
-                    Saldar todo
+                    Pagar todo
                   </button>
                 )}
+
+                <span
+                  className={`font-bold text-xl ${
+                    isOweSection
+                      ? 'text-sm sm:text-base text-error'
+                      : 'text-sm text-success'
+                  }`}
+                >
+                  {isOweSection ? formatMoney(total) : `${formatMoney(total)}`}
+                </span>
               </div>
             </div>
 
@@ -90,7 +91,7 @@ export const BalanceGroupList = ({
                       ? formatMoney(item.amount)
                       : `-${formatMoney(item.amount)}`
                     : item.direction === 'owes_me' || item.direction === 'i_paid'
-                    ? `+${formatMoney(item.amount)}`
+                    ? `${formatMoney(item.amount)}`
                     : `-${formatMoney(item.amount)}`;
 
                   const amountColor = isOweSection
@@ -106,7 +107,7 @@ export const BalanceGroupList = ({
                   return (
                     <div
                       key={item.id}
-                      className="px-3 py-2 rounded-xl bg-base-100 border border-base-200 flex items-center justify-between gap-3 text-xs sm:text-sm"
+                      className="px-3 py-2 rounded-xl bg-base-100 border border-base-200 flex items-center justify-between gap-3 text-sm sm:text-lg"
                     >
                         <div className="flex items-center gap-2 min-w-0">
                             {item.type === 'settlement' ? (
@@ -114,16 +115,13 @@ export const BalanceGroupList = ({
                             ) : (
                             <Receipt className="w-3.5 h-3.5 text-primary shrink-0" />
                             )}
-                            <span className="text-xs font-mono text-base-content/50 shrink-0">
+                            <span className="text-sm font-mono text-base-content/50 shrink-0">
                             {formatShortDate(item.date)}
                             </span>
                             <span className="font-medium truncate">{item.title}</span>
                         </div>
 
                         <div className="flex items-center gap-2 shrink-0">
-                            <span className={`font-semibold shrink-0 ${amountColor}`}>
-                            {amountLabel}
-                            </span>
 
                             {isOweSection && isExpenseIOwe && (
                             <button
@@ -136,11 +134,16 @@ export const BalanceGroupList = ({
                                     notes: buildSettlementNotes([item], formatMoney),
                                 })
                                 }
-                                className="btn btn-outline btn-primary btn-xs"
+                                className="btn btn-outline text-sm btn-primary btn-xs"
                             >
-                                Saldar
+                                Pagar
                             </button>
                             )}
+
+                            <span className={`font-semibold text-lg shrink-0 ${amountColor}`}>
+                            {amountLabel}
+                            </span>
+
                         </div>
                     </div>
                   );

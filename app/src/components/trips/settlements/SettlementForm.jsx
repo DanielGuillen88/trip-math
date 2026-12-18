@@ -21,10 +21,10 @@ export const SettlementForm = ({
       onSubmit={onSubmit}
       className="card bg-base-100 shadow-sm border border-primary/30 p-4 space-y-3"
     >
-      <h3 className="font-bold text-sm">Nuevo pago entre miembros</h3>
+      <h3 className="font-bold text-lg">Nuevo pago entre miembros</h3>
 
       {error && (
-        <div className="alert alert-error text-xs py-2">
+        <div className="alert alert-error text-sm py-2">
           <AlertCircle className="w-4 h-4" />
           <span>{error}</span>
         </div>
@@ -99,14 +99,14 @@ export const SettlementForm = ({
           <button
             type="button"
             onClick={onCancel}
-            className="btn btn-ghost btn-sm"
+            className="btn text-sm btn-ghost btn-sm"
           >
             Cancelar
           </button>
           <button
             type="submit"
             disabled={saving}
-            className="btn btn-primary btn-sm"
+            className="btn text-sm btn-primary btn-sm"
           >
             {saving ? (
               <span className="loading loading-spinner loading-xs" />

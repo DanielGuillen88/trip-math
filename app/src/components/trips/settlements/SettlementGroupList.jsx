@@ -37,15 +37,15 @@ export const SettlementGroupList = ({
                   isOpen ? 'rotate-180' : ''
                 }`}
               />
-              <span className="font-bold text-sm sm:text-base truncate">
+              <span className="font-bold text-lg sm:text-base truncate">
                 {otherUser.name}
               </span>
-              <span className="badge badge-ghost badge-xs font-normal shrink-0">
-                {items.length} {items.length === 1 ? 'pago' : 'pagos'}
+              <span className="badge badge-ghost badge-xs text-sm shrink-0">
+                ({items.length} {items.length === 1 ? 'pago' : 'pagos'})
               </span>
             </div>
 
-            <span className={`font-bold text-sm sm:text-base shrink-0 ${colorClass}`}>
+            <span className={`font-bold text-lg sm:text-base shrink-0 ${colorClass}`}>
               {formatMoney(total)}
             </span>
           </button>
@@ -66,10 +66,10 @@ export const SettlementGroupList = ({
                       isConfirming ? 'border-warning/60' : 'border-base-200'
                     }`}
                   >
-                    <div className="px-3 py-2 flex items-center justify-between gap-3 text-xs sm:text-sm">
+                    <div className="px-3 py-2 flex items-center justify-between gap-3 text-sm sm:text-lg">
                       <div className="flex items-center gap-2 min-w-0 flex-wrap">
                         <Handshake className="w-3.5 h-3.5 text-success shrink-0" />
-                        <span className="text-xs font-mono text-base-content/50 shrink-0">
+                        <span className="text-sm font-mono text-base-content/50 shrink-0">
                           {formatShortDate(st.date || st.createdAt)}
                         </span>
                         {st.paymentMethod && (
@@ -102,7 +102,7 @@ export const SettlementGroupList = ({
                     </div>
 
                     {isConfirming && (
-                      <div className="px-3 py-2 bg-warning/10 border-t border-warning/20 flex items-center justify-between text-xs text-warning">
+                      <div className="px-3 py-2 bg-warning/10 border-t border-warning/20 flex items-center justify-between text-sm text-warning">
                         <span className="font-semibold">
                           ¿Revocar este pago? Volverá a aparecer en Balances.
                         </span>
