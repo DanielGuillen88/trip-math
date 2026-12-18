@@ -409,9 +409,27 @@ export const TripBalancesTab = ({
                               item.direction === 'owes_me' ? 'text-success' : 'text-base-content/60'
                             }`}
                           >
-                            {item.direction === 'owes_me'
-                              ? `+${formatMoney(item.amount)}`
-                              : `-${formatMoney(item.amount)}`}
+                            {(() => {
+                              const isPositiveForMe =
+                                item.direction === 'owes_me' || item.direction === 'i_paid';
+
+                              const colorClass =
+                                item.direction === 'owes_me'
+                                  ? 'text-success'
+                                  : item.direction === 'i_paid'
+                                  ? 'text-success'
+                                  : item.direction === 'i_owe'
+                                  ? 'text-error'
+                                  : 'text-base-content/60';
+
+                              return (
+                                <span className={`font-semibold shrink-0 ${colorClass}`}>
+                                  {isPositiveForMe
+                                    ? `+${formatMoney(item.amount)}`
+                                    : `-${formatMoney(item.amount)}`}
+                                </span>
+                              );
+                            })()}
                           </span>
                         </div>
                       ))}
