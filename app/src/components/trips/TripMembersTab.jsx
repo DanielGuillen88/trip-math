@@ -98,7 +98,7 @@ export const TripMembersTab = ({
 
       <div className="card bg-base-100 shadow-sm">
         <div className="card-body p-5 space-y-3">
-          <h2 className="font-bold text-base">Participantes activos</h2>
+          <h2 className="font-bold text-xl text-base">Participantes activos</h2>
           <div className="divide-y divide-base-200">
             {membersList.map((member) => {
               const u = member.user || member;
@@ -131,33 +131,48 @@ export const TripMembersTab = ({
       {isOwner && invitations.length > 0 && (
         <div className="card bg-base-100 shadow-sm">
           <div className="card-body p-5 space-y-3">
-            <h2 className="font-bold text-base">Invitaciones enviadas</h2>
+            <h2 className="font-bold text-xl text-base">Invitaciones enviadas</h2>
             <div className="divide-y divide-base-200">
-              {invitations.map((inv) => (
-                <div
-                  key={inv._id}
-                  className="py-2.5 flex items-center justify-between text-lg"
-                >
-                  <span>
-                    {inv.invitedUser?.name || inv.phone || 'Invitado'}
-                  </span>
-                  <span
-                    className={`badge badge-sm ${
-                      inv.status === 'accepted'
-                        ? 'badge-success'
-                        : inv.status === 'rejected'
-                        ? 'badge-error'
-                        : 'badge-warning'
-                    }`}
+              {invitations.map((inv) => {
+                
+                const phone = inv.invitedPhone || inv.invitedUser?.phone;
+                const isAccepted = inv.status === 'accepted';
+                const primaryLabel = isAccepted
+                  ? inv.invitedUser?.name || phone || 'Invitado'
+                  : phone
+                  ? `Invitado: ${phone}`
+                  : 'Invitado';
+
+                return (
+                  <div
+                    key={inv._id}
+                    className="py-2.5 flex items-center justify-between text-lg"
                   >
-                    {inv.status === 'accepted'
-                      ? 'Aceptada'
-                      : inv.status === 'rejected'
-                      ? 'Rechazada'
-                      : 'Pendiente'}
-                  </span>
-                </div>
-              ))}
+                    <div>
+                      <p className="font-medium">{primaryLabel}</p>
+                        {isAccepted && phone && (
+                          <p className="text-sm text-base-content/60">{phone}</p>
+                        )}
+                    </div>
+                    <span
+                      className={`badge text-sm badge-sm ${
+                        isAccepted
+                          ? 'badge-success'
+                          : inv.status === 'rejected'
+                          ? 'badge-error'
+                          : 'badge-warning'
+                      }`}
+                    >
+                      {isAccepted
+                        ? 'Aceptada'
+                        : inv.status === 'rejected'
+                        ? 'Rechazada'
+                        : 'Pendiente'}
+                    </span>
+                  </div>
+                );
+              })}
+
             </div>
           </div>
         </div>
