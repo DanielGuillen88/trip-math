@@ -43,6 +43,7 @@ const buildUserMap = (balanceData, expenses, settlements) => {
 };
 
 // Calcula solo las relaciones donde participa el usuario actual (privacidad)
+// y deja en `items` únicamente los gastos pendientes de saldar
 const calculateMyBalances = (expenses = [], settlements = [], userMap = {}, currentUserId) => {
   const counterparts = {};
 
@@ -53,6 +54,7 @@ const calculateMyBalances = (expenses = [], settlements = [], userMap = {}, curr
         // net > 0 => YO le debo a otherUser; net < 0 => otherUser ME debe a mí
         net: 0,
         items: [],
+        settlementNotes: [],
       };
     }
     return counterparts[otherUserId];
@@ -97,35 +99,23 @@ const calculateMyBalances = (expenses = [], settlements = [], userMap = {}, curr
     });
   });
 
-  // 2. Descontar liquidaciones donde yo participo
+  // 2. Descontar liquidaciones (no se añaden al listado visual de Balances)
   settlements.forEach((st) => {
     const fromId = st.from?._id || st.from;
     const toId = st.to?._id || st.to;
     const amount = Number(st.amount || 0);
     if (!fromId || !toId || fromId === toId || amount <= 0) return;
 
+    const noteText = (st.notes || st.note || '').toLowerCase();
+
     if (fromId === currentUserId) {
       const entry = getEntry(toId);
       entry.net -= amount;
-      entry.items.push({
-        id: `set-${st._id}`,
-        type: 'settlement',
-        direction: 'i_paid',
-        title: st.notes || 'Pago registrado',
-        date: st.date || st.createdAt,
-        amount,
-      });
+      if (noteText) entry.settlementNotes.push(noteText);
     } else if (toId === currentUserId) {
       const entry = getEntry(fromId);
       entry.net += amount;
-      entry.items.push({
-        id: `set-${st._id}`,
-        type: 'settlement',
-        direction: 'they_paid',
-        title:st.notes || st.notes || 'Pago recibido',
-        date: st.notes || st.date || st.createdAt,
-        amount,
-      });
+      if (noteText) entry.settlementNotes.push(noteText);
     }
   });
 
@@ -136,7 +126,18 @@ const calculateMyBalances = (expenses = [], settlements = [], userMap = {}, curr
     const roundedNet = Number(entry.net.toFixed(2));
     if (Math.abs(roundedNet) <= 0.01) return;
 
-    const sortedItems = [...entry.items].sort(
+    // Filtrar gastos que ya aparecen mencionados en las notas de alguna liquidación
+    const allNotes = entry.settlementNotes.join(' | ');
+    const pendingItems = entry.items.filter((item) => {
+      if (!allNotes) return true;
+      const dateStr = formatShortDate(item.date).toLowerCase();
+      const titleStr = (item.title || '').toLowerCase().trim();
+      if (!titleStr) return true;
+      const signature = `${dateStr} ${titleStr}`;
+      return !allNotes.includes(signature) && !allNotes.includes(titleStr);
+    });
+
+    const sortedItems = [...pendingItems].sort(
       (a, b) => new Date(b.date || 0) - new Date(a.date || 0)
     );
 
