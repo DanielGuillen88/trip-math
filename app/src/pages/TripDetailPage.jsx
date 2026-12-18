@@ -99,6 +99,12 @@ export const TripDetailPage = () => {
 
   const membersList = trip.members || [];
 
+  const mySettlements = settlements.filter((st) => {
+    const fromId = st.from?._id || st.from;
+    const toId = st.to?._id || st.to;
+    return fromId === user?._id || toId === user?._id;
+  });
+
   return (
     <div className="min-h-screen bg-base-200">
       <Navbar />
@@ -173,7 +179,7 @@ export const TripDetailPage = () => {
             className={`tab gap-2 whitespace-nowrap ${activeTab === 'settlements' ? 'tab-active' : ''}`}
           >
             <Handshake className="w-4 h-4" />
-            Liquidaciones ({settlements.length})
+            Liquidaciones ({mySettlements.length})
           </button>
           <button
             role="tab"
