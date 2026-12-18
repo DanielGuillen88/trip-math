@@ -1,3 +1,4 @@
+export { AddExpenseModal } from './addExpenses';
 export { CreateTripModal } from './createTrip';
 export { TripBalancesTab } from './balances';
 export { TripExpensesTab } from './expenses';

@@ -5,8 +5,7 @@ import { apiRequest } from '../services/api.js';
 import { useAuth } from '../context/AuthContext.jsx';
 import { useTripDetail } from '../hooks/useTripDetail.js';
 import { Navbar } from '../components/layout/Navbar.jsx';
-import { AddExpenseModal } from '../components/expenses/AddExpenseModal.jsx';
-import { CreateTripModal, TripHeaderCard, TripExpensesTab, TripBalancesTab, TripSettlementsTab, TripMembersTab, TripSummaryTab } from '../components/trips';
+import { CreateTripModal, TripHeaderCard, TripExpensesTab, TripBalancesTab, TripSettlementsTab, TripMembersTab, TripSummaryTab, AddExpenseModal} from '../components/trips';
 
 export const TripDetailPage = () => {
   const { id } = useParams();
