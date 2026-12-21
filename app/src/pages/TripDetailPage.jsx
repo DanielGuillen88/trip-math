@@ -113,6 +113,27 @@ export const TripDetailPage = () => {
     return (exp.splits || []).some((s) => (s.user?._id || s.user) === user?._id);
   });
 
+  const handleRemoveMember = async (memberId) => {
+    await apiRequest(`/trips/${trip._id}/members/${memberId}`, {
+      method: 'DELETE',
+    });
+    await loadTripData();
+  };
+
+  const handleCancelInvitation = async (invitationId) => {
+    await apiRequest(`/invitations/${invitationId}`, {
+      method: 'DELETE',
+    });
+    await loadTripData();
+  };
+
+  const handleLeaveTrip = async () => {
+    await apiRequest(`/trips/${trip._id}/leave`, {
+      method: 'DELETE',
+    });
+    navigate('/');
+  };
+
   return (
     <div className="min-h-screen bg-base-200">
       <Navbar />
@@ -255,13 +276,18 @@ export const TripDetailPage = () => {
 
         {activeTab === 'members' && (
           <TripMembersTab
-            tripId={id}
+            tripId={trip._id}
             membersList={membersList}
             ownerId={ownerId}
             isOwner={isOwner}
             currentUserId={user?._id}
             invitations={invitations}
+            memberBalances={balanceData?.memberBalances || []}
+            formatMoney={formatMoney}
             onInviteSent={loadTripData}
+            onRemoveMember={handleRemoveMember}
+            onLeaveTrip={handleLeaveTrip}
+            onCancelInvitation={handleCancelInvitation}
           />
         )}
       </main>

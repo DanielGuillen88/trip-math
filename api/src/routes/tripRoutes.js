@@ -10,7 +10,7 @@ router.put('/:id', updateTrip);
 router.delete('/:id', deleteTrip);
 
 // Gestión de miembros del viaje
-router.post('/:id/leave', leaveTrip);
+router.delete('/:id/leave', leaveTrip);
 router.delete('/:id/members/:userId', removeTripMember);
 
 export default router;
