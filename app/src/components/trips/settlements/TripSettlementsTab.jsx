@@ -2,6 +2,7 @@ import { useState, useMemo } from 'react';
 import { Plus, ArrowUpRight, ArrowDownLeft, CheckCircle2 } from 'lucide-react';
 import { apiRequest } from '../../../services/api.js';
 import { groupMySettlements, SettlementForm, SettlementGroupList } from './index.js';
+import { ERROR_MESSAGES } from '@trip-math/com';
 
 export const TripSettlementsTab = ({
   tripId,
@@ -23,6 +24,12 @@ export const TripSettlementsTab = ({
   const [inlineRevokeId, setInlineRevokeId] = useState(null);
   const [revoking, setRevoking] = useState(false);
 
+  // Si viene pre-rellenado desde Balances (tiene destinatario e importe y no se ha limpiado)
+  const [unlockOverride, setUnlockOverride] = useState(false);
+  const isLockedFromBalance = Boolean(
+    !unlockOverride && formState.to && formState.amount && formState.notes
+  );
+
   const { paidGroups, receivedGroups } = useMemo(
     () => groupMySettlements(settlements, currentUserId),
     [settlements, currentUserId]
@@ -35,21 +42,35 @@ export const TripSettlementsTab = ({
     }));
   };
 
+  const resetForm = () => {
+    setUnlockOverride(true);
+    setError('');
+    setFormState({
+      from: currentUserId || '',
+      to: '',
+      amount: '',
+      paymentMethod: 'bizum',
+      notes: '',
+    });
+  };
+
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError('');
 
+    const fromId = currentUserId;
     const numericAmount = Number(formState.amount);
-    if (!formState.from || !formState.to) {
-      setError('Selecciona quién paga y quién recibe.');
+
+    if (!fromId || !formState.to) {
+      setError(ERROR_MESSAGES.SETTLEMENTS.MISSING_RECIPIENT);
       return;
     }
-    if (formState.from === formState.to) {
-      setError('El pagador y el receptor no pueden ser la misma persona.');
+    if (fromId === formState.to) {
+      setError(ERROR_MESSAGES.SETTLEMENTS.SAME_USER);
       return;
     }
     if (Number.isNaN(numericAmount) || numericAmount <= 0) {
-      setError('El importe debe ser mayor que 0.');
+      setError(ERROR_MESSAGES.SETTLEMENTS.INVALID_AMOUNT);
       return;
     }
 
@@ -59,7 +80,7 @@ export const TripSettlementsTab = ({
         method: 'POST',
         body: {
           tripId,
-          from: formState.from,
+          from: fromId,
           to: formState.to,
           amount: numericAmount,
           paymentMethod: formState.paymentMethod || 'bizum',
@@ -67,13 +88,7 @@ export const TripSettlementsTab = ({
         },
       });
       setShowForm(false);
-      setFormState({
-        from: '',
-        to: '',
-        amount: '',
-        paymentMethod: 'bizum',
-        notes: '',
-      });
+      resetForm();
       await onSettlementChanged();
     } catch (err) {
       setError(err.message);
@@ -107,6 +122,13 @@ export const TripSettlementsTab = ({
           type="button"
           onClick={() => {
             setError('');
+            if (!showForm) {
+              setUnlockOverride(false);
+              setFormState((prev) => ({
+                ...prev,
+                from: currentUserId || '',
+              }));
+            }
             setShowForm((prev) => !prev);
           }}
           className="btn text-lg btn-primary btn-sm gap-1.5"
@@ -115,17 +137,24 @@ export const TripSettlementsTab = ({
           Registrar pago
         </button>
       </div>
+
       {/* Mostrar el formulario de liquidación al clicar en "Registrar pago" */}
       {showForm && (
         <SettlementForm
           membersList={membersList}
           currency={currency}
+          currentUserId={currentUserId}
+          isLockedFromBalance={isLockedFromBalance}
           formState={formState}
           setFormState={setFormState}
           error={error}
           saving={saving}
           onSubmit={handleSubmit}
-          onCancel={() => setShowForm(false)}
+          onClear={resetForm}
+          onCancel={() => {
+            setShowForm(false);
+            resetForm();
+          }}
         />
       )}
 
@@ -165,9 +194,9 @@ export const TripSettlementsTab = ({
                 revoking={revoking}
                 onConfirmRevoke={handleConfirmRevoke}
               />
-
             </div>
           )}
+
           {/* Renderiza la lista de pagos recibidos, con acordeones y boton para revocar pagos */}
           {receivedGroups.length > 0 && (
             <div className="space-y-3">
@@ -180,7 +209,7 @@ export const TripSettlementsTab = ({
                   Total: +{formatMoney(totalReceived)}
                 </span>
               </div>
-              
+
               <SettlementGroupList
                 groups={receivedGroups}
                 prefix="received"
@@ -195,7 +224,6 @@ export const TripSettlementsTab = ({
                 revoking={revoking}
                 onConfirmRevoke={handleConfirmRevoke}
               />
-
             </div>
           )}
         </div>
