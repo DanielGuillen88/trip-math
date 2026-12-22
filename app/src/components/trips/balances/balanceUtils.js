@@ -44,8 +44,11 @@ export const buildUserMap = (balanceData, expenses, settlements) => {
 // Construye la nota detallada: "17/12/26 Taxi 50.00 EUR, 14/12/26 Cena -10.00 EUR"
 export const buildSettlementNotes = (entries, formatMoney) =>
   entries
-    .filter((item) => item.type === 'expense')
+    .filter((item) => item.type === 'expense' || item.type === 'adjustment')
     .map((item) => {
+      if (item.type === 'adjustment') {
+        return `${item.title} ${formatMoney(item.amount)}`;
+      }
       const signedAmount =
         item.direction === 'i_owe'
           ? formatMoney(item.amount)
@@ -154,9 +157,42 @@ export const calculateMyBalances = (
       return !allNotes.includes(signature) && !allNotes.includes(titleStr);
     });
 
-    const sortedItems = [...pendingItems].sort(
+        const sortedItems = [...pendingItems].sort(
       (a, b) => new Date(b.date || 0) - new Date(a.date || 0)
     );
+
+    // Calcular cuánto suman los gastos visibles (desde mi perspectiva: + = yo debo, - = me deben)
+    const itemsNet = sortedItems.reduce((sum, item) => {
+      return sum + (item.direction === 'i_owe' ? item.amount : -item.amount);
+    }, 0);
+
+    const diff = Number((roundedNet - itemsNet).toFixed(2));
+
+    // Si hay una diferencia (ej: pago parcial manual o liquidación revocada), añadir fila de ajuste
+    if (Math.abs(diff) > 0.01) {
+      sortedItems.push({
+        id: `adj-${entry.otherUser._id}`,
+        type: 'adjustment',
+        direction: diff > 0 ? 'i_owe' : 'owes_me',
+        title: 'Saldo pendiente (ajuste / pago revocado)',
+        date: null,
+        amount: Math.abs(diff),
+      });
+    }
+
+    if (roundedNet > 0.01) {
+      iOweList.push({
+        otherUser: entry.otherUser,
+        total: roundedNet,
+        items: sortedItems,
+      });
+    } else {
+      owesMeList.push({
+        otherUser: entry.otherUser,
+        total: Math.abs(roundedNet),
+        items: sortedItems,
+      });
+    }
 
     if (roundedNet > 0.01) {
       iOweList.push({

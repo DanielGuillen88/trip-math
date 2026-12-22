@@ -83,11 +83,11 @@ export const BalanceGroupList = ({
             {isOpen && (
               <div className="p-2.5 sm:p-3 space-y-2 border-t border-base-200/80 bg-base-200/30">
                 {items.map((item) => {
-                  const isExpenseIOwe =
-                    item.type === 'expense' && item.direction === 'i_owe';
+                  const isPayableIOwe =
+                    (item.type === 'expense' || item.type === 'adjustment') && item.direction === 'i_owe';
 
                   const amountLabel = isOweSection
-                    ? isExpenseIOwe
+                    ? isPayableIOwe
                       ? formatMoney(item.amount)
                       : `-${formatMoney(item.amount)}`
                     : item.direction === 'owes_me' || item.direction === 'i_paid'
@@ -95,7 +95,7 @@ export const BalanceGroupList = ({
                     : `-${formatMoney(item.amount)}`;
 
                   const amountColor = isOweSection
-                    ? isExpenseIOwe
+                    ? isPayableIOwe
                       ? 'text-error'
                       : 'text-success'
                     : item.direction === 'owes_me' || item.direction === 'i_paid'
@@ -110,10 +110,10 @@ export const BalanceGroupList = ({
                       className="px-3 py-2 rounded-xl bg-base-100 border border-base-200 flex items-center justify-between gap-3 text-sm sm:text-lg"
                     >
                         <div className="flex items-center gap-2 min-w-0">
-                            {item.type === 'settlement' ? (
-                            <Handshake className="w-3.5 h-3.5 text-success shrink-0" />
+                            {item.type === 'settlement' || item.type === 'adjustment' ? (
+                              <Handshake className="w-3.5 h-3.5 text-warning shrink-0" />
                             ) : (
-                            <Receipt className="w-3.5 h-3.5 text-primary shrink-0" />
+                              <Receipt className="w-3.5 h-3.5 text-primary shrink-0" />
                             )}
                             <span className="text-sm font-mono text-base-content/50 shrink-0">
                             {formatShortDate(item.date)}
@@ -123,7 +123,7 @@ export const BalanceGroupList = ({
 
                         <div className="flex items-center gap-2 shrink-0">
 
-                            {isOweSection && isExpenseIOwe && (
+                            {isOweSection && isPayableIOwe && (
                             <button
                                 type="button"
                                 onClick={() =>
