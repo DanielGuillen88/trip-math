@@ -193,20 +193,6 @@ export const calculateMyBalances = (
         items: sortedItems,
       });
     }
-
-    if (roundedNet > 0.01) {
-      iOweList.push({
-        otherUser: entry.otherUser,
-        total: roundedNet,
-        items: sortedItems,
-      });
-    } else {
-      owesMeList.push({
-        otherUser: entry.otherUser,
-        total: Math.abs(roundedNet),
-        items: sortedItems,
-      });
-    }
   });
 
   iOweList.sort((a, b) => b.total - a.total);
