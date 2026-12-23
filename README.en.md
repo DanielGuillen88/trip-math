@@ -90,6 +90,15 @@ trip-math/
 
 ---
 
+## Roadmap / Planned Improvements
+
+* **Handling member removal with pending debt:** Guided flow to fix mistakes when adding someone or removing a member without recalculating historical expenses (e.g., creating an automatic settlement under the trip owner).
+* **Exact settlement linking:** Link each settlement directly to the IDs of the settled expenses to avoid unmatched adjustment rows when revoking manual or partial payments.
+* **Settlement editing:** Allow updating the payment method, notes, or amount without having to revoke and recreate the record.
+* **Summary exports:** Generate PDF or CSV reports with the trip's expenses, balances, and settlements breakdown.
+* **Notifications & reminders:** Alerts for pending invitations and friendly reminders for outstanding balances.
+* **Multi-currency support:** Automatic conversion for expenses logged in a different currency using the daily exchange rate.
+
 ## Author
 
 Developed by **Daniel Guillen**.
