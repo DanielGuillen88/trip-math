@@ -3,7 +3,7 @@ import { AuthProvider } from './context/AuthContext.jsx';
 import { ProtectedRoute } from './components/layout/ProtectedRoute.jsx';
 import { LoginPage } from './pages/LoginPage.jsx';
 import { RegisterPage } from './pages/RegisterPage.jsx';
-import { DashboardPage } from './pages/DashboardPage.jsx';
+import { DashboardPage } from './pages/dashboard';
 import { TripDetailPage } from './pages/TripDetailPage.jsx';
 
 export function App() {

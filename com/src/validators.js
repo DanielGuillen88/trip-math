@@ -52,6 +52,16 @@ export const isValidPassword = (password) => {
   return PASSWORD_REGEX.test(password);
 };
 
+// Formatea fecnas forma corta y legible
+export const formatDateRange = (startDate, endDate) => {
+    if (!startDate && !endDate) return null;
+    const fmt = (d) =>
+      new Date(d).toLocaleDateString('es-ES', { day: '2-digit', month: 'short' });
+    if (startDate && endDate) return `${fmt(startDate)} – ${fmt(endDate)}`;
+    if (startDate) return `Desde ${fmt(startDate)}`;
+    return `Hasta ${fmt(endDate)}`;
+  };
+
 // Trae la fecha actual en formato local (YYYY-MM-DD)
 export const getTodayLocal = () => {
   const now = new Date();
