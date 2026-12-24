@@ -59,6 +59,7 @@ export const ERROR_MESSAGES = {
     FORBIDDEN_ACTION: '⛔️ No tienes permiso para modificar o eliminar este gasto',
   },
   SETTLEMENT: {
+    MISSING_PAYER: '👤 Selecciona quién realiza el pago 💸', 
     MISSING_RECIPIENT: '👤 Selecciona quién recibe el pago 💸',
     INVALID_AMOUNT: '💶 El importe de la liquidación debe ser superior a 0 🤑',
     SAME_USER: '❌ El pagador y el receptor no pueden ser la misma persona ⁉️',

@@ -1,3 +1,4 @@
+import mongoose from 'mongoose';
 import Trip from '../../models/Trip.js';
 import Settlement from '../../models/Settlement.js';
 import { PAYMENT_METHODS, ERROR_MESSAGES } from '@trip-math/com';
@@ -7,16 +8,30 @@ import { PAYMENT_METHODS, ERROR_MESSAGES } from '@trip-math/com';
 // @access  Private (miembros del viaje)
 const createSettlement = async (req, res, next) => {
   try {
-    const { tripId, from, to, amount, paymentMethod = 'bizum', date, notes = '' } = req.body;
+    const {
+      tripId,
+      from,
+      to,
+      amount,
+      paymentMethod = 'bizum',
+      date,
+      notes = '',
+      expenseIds = [], // 1. Recibir expenseIds
+    } = req.body;
 
     if (!tripId) {
       res.status(400);
       throw new Error(ERROR_MESSAGES.TRIP.INVALID_ID);
     }
 
-    if (!from || !to) {
+    if (!from) {
       res.status(400);
-      throw new Error(ERROR_MESSAGES.EXPENSE.INVALID_PARTICIPANTS);
+      throw new Error(ERROR_MESSAGES.SETTLEMENT.MISSING_PAYER);
+    }
+
+    if (!to) {
+      res.status(400);
+      throw new Error(ERROR_MESSAGES.SETTLEMENT.MISSING_RECIPIENT);
     }
 
     if (from.toString() === to.toString()) {
@@ -54,6 +69,11 @@ const createSettlement = async (req, res, next) => {
       throw new Error(ERROR_MESSAGES.TRIP.NOT_MEMBER);
     }
 
+    // 2. Validar ExpenseIds
+    const validExpenseIds = Array.isArray(expenseIds)
+      ? [...new Set(expenseIds.filter((id) => mongoose.Types.ObjectId.isValid(id)))]
+      : [];
+
     const settlement = await Settlement.create({
       trip: trip._id,
       from,
@@ -62,6 +82,7 @@ const createSettlement = async (req, res, next) => {
       paymentMethod,
       date: date || Date.now(),
       notes: notes.trim(),
+      expenseIds: validExpenseIds,
       createdBy: req.user._id,
     });
 

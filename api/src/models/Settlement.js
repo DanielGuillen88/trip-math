@@ -3,6 +3,7 @@ import { PAYMENT_METHODS, ERROR_MESSAGES } from '@trip-math/com';
 
 const settlementSchema = new mongoose.Schema(
   {
+    expenseIds: [{ type: mongoose.Schema.Types.ObjectId, ref: 'Expense' }],
     trip: {
       type: mongoose.Schema.Types.ObjectId,
       ref: 'Trip',

@@ -59,6 +59,9 @@ export const BalanceGroupList = ({
                         to: otherUser,
                         amount: total,
                         notes: buildSettlementNotes(items, formatMoney),
+                        expenseIds: items
+                          .filter((i) => i.type === 'expense' && i.expenseId)
+                          .map((i) => i.expenseId),
                       })
                     }
                     className="btn btn-outline text-sm btn-primary btn-xs"
@@ -127,12 +130,13 @@ export const BalanceGroupList = ({
                             <button
                                 type="button"
                                 onClick={() =>
-                                onQuickSettle({
+                                  onQuickSettle({
                                     from: { _id: currentUserId },
                                     to: otherUser,
                                     amount: item.amount,
                                     notes: buildSettlementNotes([item], formatMoney),
-                                })
+                                    expenseIds: item.expenseId ? [item.expenseId] : [],
+                                  })
                                 }
                                 className="btn btn-outline text-sm btn-primary btn-xs"
                             >

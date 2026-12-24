@@ -42,17 +42,18 @@ export const TripSettlementsTab = ({
     }));
   };
 
-  const resetForm = () => {
-    setUnlockOverride(true);
-    setError('');
-    setFormState({
-      from: currentUserId || '',
-      to: '',
-      amount: '',
-      paymentMethod: 'bizum',
-      notes: '',
-    });
-  };
+    const resetForm = () => {
+      setUnlockOverride(true);
+      setError('');
+      setFormState({
+        from: currentUserId || '',
+        to: '',
+        amount: '',
+        paymentMethod: 'bizum',
+        notes: '',
+        expenseIds: [],
+      });
+    };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -73,19 +74,19 @@ export const TripSettlementsTab = ({
       setError(ERROR_MESSAGES.SETTLEMENTS.INVALID_AMOUNT);
       return;
     }
-
     setSaving(true);
     try {
       await apiRequest('/settlements', {
         method: 'POST',
-        body: {
-          tripId,
-          from: fromId,
-          to: formState.to,
-          amount: numericAmount,
-          paymentMethod: formState.paymentMethod || 'bizum',
-          notes: (formState.notes || '').trim(),
-        },
+          body: {
+            tripId,
+            from: fromId,
+            to: formState.to,
+            amount: numericAmount,
+            paymentMethod: formState.paymentMethod || 'bizum',
+            notes: (formState.notes || '').trim(),
+            expenseIds: Array.isArray(formState.expenseIds) ? formState.expenseIds : [], // <-- añadir esto
+          },
       });
       setShowForm(false);
       resetForm();
